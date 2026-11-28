@@ -187,5 +187,49 @@ for q in pages:
         n_seal += 1
 print("seal tier lines rebuilt:", n_seal)
 
+# 9. Book p. 1103-1106: Table 16-2 (Movement and Distance) sat in a side column beside the Peacemaker stat blocks and
+#    was shuffled into them. Rebuild the table on the Movement page and repair the Commander and Recruit stat blocks.
+law = next(q for q in pages if q["title"].startswith("Shinobi and the Law"))
+mov = next(q for q in pages if q["title"] == "Movement")
+lb = law["blocks"]
+txt = lambda x: "".join(s[1] for s in x.get("segs", []))
+ci = next(k for k, x in enumerate(lb) if x["t"] == "p" and txt(x).startswith("Peacemaker Commander"))
+lb[ci]["segs"] = [s for s in lb[ci]["segs"] if "TABLE 16-2" not in s[1]]
+assert txt(lb[ci]).rstrip().endswith("Str 16,") and txt(lb[ci + 2]).startswith("Dex 13, Con 14")
+lb[ci]["segs"][-1][1] = lb[ci]["segs"][-1][1].rstrip() + " " + txt(lb[ci + 2])
+del lb[ci + 1:ci + 3]
+ri = next(k for k, x in enumerate(lb) if x["t"] == "h" and x["text"].startswith("Peacemaker Recruit"))
+body = txt(lb[ri + 1]).replace(" One Day (Overland)", "").replace("+2 Walk 12 miles 16 miles 24 miles 32 miles armor)", "+2 armor)")
+end = next(k for k in range(ri + 2, len(lb)) if lb[k]["t"] == "p" and txt(lb[k]).startswith("+1, Will +0"))
+body = (body.rstrip() + " " + txt(lb[end])).replace("  ", " ")
+assert "Walk" not in body and "Ref +1, Will +0" in body, body
+lb[ri:end + 1] = [{"t": "p", "segs": [["B", lb[ri]["text"]], ["", " " + body.strip()]]}]
+F = lambda *v: [f"{x} ft." for x in v]
+M = lambda *v: [f"{x} miles" if x != "—" else "—" for x in v]
+t162 = [row("", "Speed 15 feet", "20 feet", "30 feet", "40 feet", h=True),
+        row("One Round (Tactical)¹", "", "", "", "", h=True),
+        row("Walk", *F(15, 20, 30, 40)), row("Hustle", *F(30, 40, 60, 80)), row("Land Hop", *F(45, 60, 90, 120)),
+        row("Run (x3)", *F(45, 60, 90, 120)), row("Run (x4)", *F(60, 80, 120, 160)), row("Run (x5)", *F(75, 100, 150, 200)),
+        row("One Minute (Local)", "", "", "", "", h=True),
+        row("Walk", *F(150, 200, 300, 400)), row("Hustle", *F(300, 400, 600, 800)), row("Land Hop", *F(450, 600, 900, "1,200")),
+        row("Run (x3)", *F(450, 600, 900, "1,200")), row("Run (x4)", *F(600, 800, "1,200", "1,600")), row("Run (x5)", *F(750, "1,000", "1,500", "2,000")),
+        row("One Hour (Overland)", "", "", "", "", h=True),
+        row("Walk", *M("1-1/2", 2, 3, 4)), row("Hustle", *M(3, 4, 6, 8)), row("Land Hop", *M("4-1/2", 6, 9, 12)), row("Run", *["—"] * 4),
+        row("One Day (Overland)", "", "", "", "", h=True),
+        row("Walk", *M(12, 16, 24, 32)), row("Hustle", *["—"] * 4), row("Land Hop", *["—"] * 4), row("Run", *["—"] * 4)]
+mb = mov["blocks"]
+mi = next(k for k, x in enumerate(mb) if x["t"] == "p" and txt(x).startswith("Modes of Movement"))
+mb[mi + 1:mi + 1] = [{"t": "caption", "text": "TABLE 16-2: MOVEMENT AND DISTANCE"}, {"t": "table", "rows": t162},
+                     {"t": "note", "text": "1 Tactical movement is often measured in squares on the battle grid rather than feet."}]
+# Table 16-3: its caption and the paragraph beside it were swept into a junk table
+ji = next(k for k, x in enumerate(mb) if x["t"] == "table" and x["rows"][0]["c"][:2] == ["Characters", "covering"])
+assert txt(mb[ji + 1]).startswith("overland movement.")
+mb[ji + 1]["segs"][0][1] = "Characters covering long distances cross-country use " + mb[ji + 1]["segs"][0][1]
+del mb[ji]
+ti = next(k for k, x in enumerate(mb) if x["t"] == "table" and x["rows"][0]["c"][0] == "Terrain")
+mb[ti]["rows"][0]["c"] = ["Terrain", "Highway", "Road or Trail", "Trackless"]
+mb.insert(ti, {"t": "caption", "text": "TABLE 16-3: TERRAIN AND OVERLAND MOVEMENT"})
+print("movement tables fixed")
+
 json.dump(pages, open(PATH, "w"), ensure_ascii=False)
 print("fixups applied")
