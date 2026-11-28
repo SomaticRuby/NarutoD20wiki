@@ -7,7 +7,10 @@ import d20m_content2 as C2
 P = json.load(open("/home/claude/site/pages.json"))
 T = lambda b: "".join(s[1] for s in b.get("segs", []))
 cell = lambda c: "".join(x[1] for x in c) if isinstance(c, list) else (c or "")
-num = lambda s: int(re.sub(r"[^\d-]", "", s.replace("–", "-").replace("−", "-")) or 0)
+def num(s):
+    """First signed number in a cell: "+7/+2" (iterative attacks) -> 7, "–1" -> -1."""
+    m = re.search(r"-?\d+", s.replace("–", "-").replace("−", "-"))
+    return int(m.group()) if m else 0
 
 # ---- skills (d20 Modern skills + Naruto d20's shinobi skills)
 ARMOR = {"Balance", "Climb", "Escape Artist", "Hide", "Jump", "Move Silently", "Swim", "Tumble"}
