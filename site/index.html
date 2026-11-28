@@ -33,6 +33,8 @@ header h1 span{color:var(--accent)}
 .nv .dd a small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
 .nv .dd a:hover{background:var(--chip)}
 .pg{display:block}
+.report{margin:28px 0 0;font-size:13px}.report a{color:var(--mut,#777)}
+@media print{.report{display:none}}
 .rel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 20px;font-size:13.5px}
 .rel h5{margin:0 0 6px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .rel ul{list-style:none;margin:0 0 12px;padding:0}.rel ul:last-child{margin-bottom:0}
@@ -337,7 +339,7 @@ function showPage(x,anchor){
     else if(b.t==='subtype') h+=subBlock(subById[b.sub]);
     else if(b.t==='index') h+=`<ul class="idx">${b.links.map(([t,hr])=>`<li><a class="x" href="${hr}">${esc(t)}</a></li>`).join('')}</ul>`;
   }
-  $('#view').innerHTML=`<div class="pg"><div class="body">${h}${prevNext(x)}</div>${relatedBox(x)}</div>`;
+  $('#view').innerHTML=`<div class="pg"><div class="body">${h}${prevNext(x)}${reportLink(NU(x.t))}</div>${relatedBox(x)}</div>`;
   $('#view').classList.add('wide'); markNav(x);
   if(anchor){ const el=document.getElementById(anchor); if(el){ el.scrollIntoView({block:'start'}); el.classList.add('hl'); return true; } }
   return false;
@@ -365,7 +367,7 @@ function showTech(t){
     if(/^-/.test(txt)) return `<p class="li">• ${segsHTML(s).replace(/^-\s*/,'')}</p>`;
     return `<p>${segsHTML(s)}</p>`;
   }).join('');
-  $('#view').innerHTML=`${crumb}<h2>${esc(t.romaji)}</h2>${t.english?`<div class="en">${esc(t.english)}</div>`:''}<div class="chips">${chips}</div>${t.req&&t.req.length?`<div class="req">${segsHTML(t.req)}</div>`:''}<dl class="stats">${stats}</dl>${body}`;
+  $('#view').innerHTML=`${crumb}<h2>${esc(t.romaji)}</h2>${t.english?`<div class="en">${esc(t.english)}</div>`:''}<div class="chips">${chips}</div>${t.req&&t.req.length?`<div class="req">${segsHTML(t.req)}</div>`:''}<dl class="stats">${stats}</dl>${body}${reportLink(t.romaji)}`;
 }
 function subRows(x){
   const ts=x.techs.map(id=>byId[id].x).sort((a,b)=>(a.rank-b.rank)||a.romaji.localeCompare(b.romaji));
@@ -454,6 +456,15 @@ function relatedBox(x){
   }
   const rl=rel.length?`<h5>Related topics</h5><ul>${rel.map(y=>`<li><a href="#${y.id}">${esc(NU(y.t))}</a></li>`).join('')}</ul>`:'';
   return toc||rl?`<aside class="rel">${toc}${rl}</aside>`:'';
+}
+// ---- Report a problem: paste the Google Form link below. For the page name to fill in automatically,
+// use the form's "Get pre-filled link" with the text PAGE in the page-name question, and paste that link instead.
+const REPORT_FORM='';
+function reportLink(name){
+  if(!REPORT_FORM) return '';
+  const where=`${name} (${location.href.split('#')[0]}#${location.hash.slice(1)})`;
+  const url=REPORT_FORM.includes('PAGE')?REPORT_FORM.replace('PAGE',encodeURIComponent(where)):REPORT_FORM;
+  return `<p class="report"><a href="${url}" target="_blank" rel="noopener">Report a problem with this page</a></p>`;
 }
 function prevNext(x){
   const ps=P.filter(y=>y.c===x.c); const i=ps.indexOf(x);
