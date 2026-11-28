@@ -231,5 +231,36 @@ mb[ti]["rows"][0]["c"] = ["Terrain", "Highway", "Road or Trail", "Trackless"]
 mb.insert(ti, {"t": "caption", "text": "TABLE 16-3: TERRAIN AND OVERLAND MOVEMENT"})
 print("movement tables fixed")
 
+# 10. Skills chapter tables
+import pos_tables
+# Craft (chemical) poisons, book p. 81: Name/Type and Initial/Secondary columns were merged
+for q, k, x in list(tables_where(lambda h: h[:2] == ["Name Type", "Save DC"])):
+    rows = pos_tables.extract([(81, 425, 698)], [160, 196, 218, 280, 345, 385, 425, 450, 476])
+    x["rows"] = [row("Name", "Type", "Save DC", "Initial Damage", "Secondary Damage", "Purchase DC", "Material Cost", "Craft DC", "Time", "Restriction", h=True)] \
+              + [row(*c) for g, c in rows]
+# Craft (pharmaceutical) shinobi drugs, book p. 84-85: XP/Prep. Time and damage columns were merged
+for q, k, x in list(tables_where(lambda h: h[:3] == ["Name", "Material Cost", "XP Cost"])):
+    rows = pos_tables.extract([(84, 310, 720), (85, 60, 252)], [214, 252, 283, 310, 345, 373, 395, 445, 487], group_x=93)
+    x["rows"] = [row("Name", "Material Cost", "XP Cost", "Prep. Time", "Brewing Time", "Craft DC", "Save DC", "Initial Damage", "Secondary Damage", "Res", h=True)] \
+              + [row(*c, h=g) if not g else row(c[0], *[""] * 9, h=True) for g, c in rows]
+# Jump: two side-by-side halves of the High Jump table were merged into one
+for q, k, x in list(tables_where(lambda h: h[:2] == ["High Jump", "Height DC¹"])):
+    x["rows"] = [row("High jump height", "DC¹", h=True)] + [row(f"{n} foot" if n == 1 else f"{n} feet", str(2 + 2 * n)) for n in range(1, 9)]
+# Two-column DC tables (Treat Injury, Tumble): wrapped text became extra half-empty rows
+for q in pages:
+    for x in q["blocks"]:
+        if x["t"] != "table" or len(x["rows"][0]["c"]) != 2 or not all(isinstance(c, str) for r in x["rows"] for c in r["c"]): continue
+        out = []
+        for r in x["rows"]:
+            a, b = r["c"]
+            if out and not r["h"] and not out[-1]["h"]:
+                pa, pb = out[-1]["c"]
+                if a and not b and a[0].islower() and pb:            # "Unconscious, sedated," / "paralyzed or dead"
+                    out[-1]["c"][0] = pa + " " + a; continue
+                if not a and b and pa:                                 # Tumble: task text wrapped with empty DC
+                    out[-1]["c"][1] = pb + " " + b; continue
+            out.append(r)
+        x["rows"] = out
+
 json.dump(pages, open(PATH, "w"), ensure_ascii=False)
 print("fixups applied")
