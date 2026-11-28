@@ -233,5 +233,11 @@ new_page("Open Game License", None, [
     msrd.block(msrd.lines("legal"), "Legal Information", open_=True)], ch=0)
 _done, _unused, _missing = msrd.apply(pages, {n for n, *_ in C2.SKILLS})
 print("MSRD boxes:", sum(b["t"] == "msrd" for p in pages for b in p["blocks"]), "| map unused:", sorted(_unused), "| no MSRD text:", _missing)
+import plain_terms
+for (title, ch), lines in plain_terms.PLAIN.items():
+    p = next(q for q in pages if q["title"] == title and q["chapter"] == ch)
+    items = [{"li": l.startswith("- "), "segs": segs(l[2:] if l.startswith("- ") else l)} for l in lines]
+    p["blocks"].insert(0, {"t": "plain", "items": items})
+print("plain-terms boxes:", len(plain_terms.PLAIN))
 json.dump(pages, open(PATH, "w"), ensure_ascii=False)
 print("integrated: pages", len(pages), "| skills with core text:", len(placed), "| feats in table:", len(general))

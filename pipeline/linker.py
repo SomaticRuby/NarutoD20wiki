@@ -452,6 +452,8 @@ def link_segs(segs, self_href):
     seen = set()
     out = []
     for k, (st, txt) in enumerate(segs):
+        if st.startswith("L:#"):
+            out.append(["", txt, st[2:]]); continue
         if st.startswith("L:"):
             hit = best(st[2:]) or next((("topic", "#" + q["id"]) for q in pages if q["title"] == st[2:]), None)
             if hit and hit[1] != self_href:
@@ -479,6 +481,9 @@ for p in pages:
             b["segs"] = link_segs(b["segs"], me)
         elif b["t"] in ("aside", "note"):
             b["segs"] = link_segs([["", b.pop("text")]], me)
+        elif b["t"] == "plain":
+            for it in b["items"]:
+                it["segs"] = link_segs(it["segs"], me)
         elif b["t"] == "table":
             for r in b["rows"]:
                 cells = []

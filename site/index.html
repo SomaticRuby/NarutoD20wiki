@@ -153,6 +153,9 @@ th{background:var(--chip);font-weight:600;white-space:nowrap}
 tr:last-child td{border-bottom:none}
 .caption{font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--muted);margin:18px 0 4px}
 .note{font-size:12.5px;color:var(--muted);margin:-10px 0 14px}
+.plain{background:var(--aside);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 16px 6px;margin:0 0 20px;font-size:15px}
+.plainh{font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.plain p{margin:6px 0 10px}.plain ul{margin:4px 0 10px;padding-left:20px}.plain li{margin:3px 0}
 .msrd{border:1px solid var(--line,#ccc);border-radius:8px;margin:0 0 16px;font-size:14px}
 .msrd>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--accent);list-style-position:inside}
 .msrd .msrds{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
@@ -437,6 +440,7 @@ function showPage(x,anchor){
     else if(b.t==='note') h+=`<div class="note">${segsHTML(b.segs)}</div>`;
     else if(b.t==='aside') h+=`<div class="asidebox">${segsHTML(b.segs)}</div>`;
     else if(b.t==='msrd') h+=msrdHTML(b);
+    else if(b.t==='plain') h+=plainHTML(b);
     else if(b.t==='subtype') h+=subBlock(subById[b.sub]);
     else if(b.t==='index') h+=`<ul class="idx">${b.links.map(([t,hr])=>`<li><a class="x" href="${hr}">${esc(t)}</a></li>`).join('')}</ul>`;
   }
@@ -445,6 +449,14 @@ function showPage(x,anchor){
   $('#view').classList.add('wide'); markNav(x);
   if(anchor){ const el=document.getElementById(anchor); if(el){ el.scrollIntoView({block:'start'}); el.classList.add('hl'); return true; } }
   return false;
+}
+function plainHTML(b){
+  let h='<div class="plain"><div class="plainh">In plain terms</div>', ul=false;
+  for(const it of b.items){
+    if(it.li&&!ul){h+='<ul>';ul=true;} if(!it.li&&ul){h+='</ul>';ul=false;}
+    h+= it.li?`<li>${segsHTML(it.segs)}</li>`:`<p>${segsHTML(it.segs)}</p>`;
+  }
+  return h+(ul?'</ul>':'')+'</div>';
 }
 function mdInline(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:)]|$)/g,'$1<i>$2</i>'); }
 function msrdHTML(b){
