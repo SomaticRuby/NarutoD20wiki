@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naruto d20 Wiki</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f1e7; --panel:#fffdf8; --ink:#1f1b16; --muted:#6d655a; --line:#e3d9c6;
+  --accent:#c8372d; --accent-soft:#f6dcd6; --chip:#efe7d8; --link:#a32a21; --aside:#f3ead9;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#16130f; --panel:#1f1b16; --ink:#efe8dc; --muted:#a59c8e; --line:#352f27;
+    --accent:#e2574b; --accent-soft:#3d221e; --chip:#2b261f; --link:#f08a7f; --aside:#2a241c;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font:800 20px 'Shippori Mincho',serif;margin:0;letter-spacing:.02em}
+header h1 a{color:inherit;text-decoration:none}
+header h1 span{color:var(--accent)}
+#topnav{display:flex;gap:2px;margin-left:12px;flex-wrap:wrap}
+.nv{position:relative}
+.nv>button{white-space:nowrap;background:none;border:0;font:inherit;font-size:14px;font-weight:500;color:var(--ink);padding:7px 11px;border-radius:8px;cursor:pointer}
+.nv>button:hover,.nv.open>button{background:var(--chip)}
+.nv>button.cur{color:var(--accent)}
+.nv .dd{display:none;position:absolute;top:100%;left:0;z-index:20;min-width:250px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;margin-top:4px}
+.nv.open .dd{display:block}
+.nv .dd a{display:block;padding:6px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14px}
+.nv .dd a small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+.nv .dd a:hover{background:var(--chip)}
+.pg{display:block}
+.rel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 20px;font-size:13.5px}
+.rel h5{margin:0 0 6px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.rel ul{list-style:none;margin:0 0 12px;padding:0}.rel ul:last-child{margin-bottom:0}
+.rel li{margin:3px 0;line-height:1.35}
+.rel a{color:var(--link);text-decoration:none}.rel a:hover{text-decoration:underline}
+.rel .toc a{color:var(--ink)}
+.rel details summary{cursor:pointer;color:var(--muted);font-size:12.5px;margin:2px 0}
+.pn{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);margin-top:30px;padding-top:14px;font-size:14px}
+.pn a{color:var(--link);text-decoration:none;max-width:48%}.pn a small{display:block;color:var(--muted);font-size:12px}
+.pn a.nx{text-align:right;margin-left:auto}
+@media (min-width:1280px){
+  article.wide{max-width:1120px}
+  .pg{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:30px}
+  .pg>.rel{grid-column:2;grid-row:1;position:sticky;top:18px;align-self:start;max-height:calc(100vh - 110px);overflow-y:auto;margin:0}
+  .pg>.body{grid-column:1;grid-row:1;min-width:0}
+}
+#menuBtn{display:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+.wrap{flex:1;display:flex;min-height:0}
+aside#side{width:360px;flex-shrink:0;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.filters{padding:14px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.filters input,.filters select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.filters .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#techFilters{display:none;gap:8px}
+#techFilters.on{display:grid}
+#list li.hint{padding:10px 14px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+#clearF{justify-self:start;background:none;border:0;padding:0;color:var(--link);font:inherit;font-size:12.5px;cursor:pointer}
+select option:disabled{color:var(--muted)}
+.count{font-size:12px;color:var(--muted)}
+#list{overflow-y:auto;flex:1;margin:0;padding:0;list-style:none}
+#list li.grp{padding:10px 14px 4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--line)}
+#list li.fold{cursor:pointer;display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:1;user-select:none}
+#list li.fold:hover{color:var(--ink)}
+#list li.fold .car{display:inline-block;transition:transform .15s;font-size:10px}
+#list li.fold.open .car{transform:rotate(90deg)}
+#list li.fold .cnt{margin-left:auto;font-weight:400;letter-spacing:0}
+#foldAll{display:block;margin:0 0 -16px auto;position:relative;z-index:1;background:none;border:0;padding:0;color:var(--link);font:inherit;font-size:12px;cursor:pointer}
+#list li[hidden]{display:none}
+#list li a{display:block;padding:7px 14px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+#list li a:hover{background:var(--chip)}
+#list li a.on{background:var(--accent-soft);box-shadow:inset 3px 0 var(--accent)}
+#list .n{font-weight:600;font-size:14px}
+#list .m{font-size:12px;color:var(--muted)}
+main{flex:1;overflow-y:auto;min-width:0}
+article{max-width:820px;margin:0 auto;padding:28px 28px 80px}
+.crumb{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.crumb a{color:var(--muted)}
+article h2{font:800 30px/1.2 'Shippori Mincho',serif;margin:0 0 6px}
+article h3{font:800 21px/1.3 'Shippori Mincho',serif;margin:26px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
+article h4{font-size:15.5px;margin:18px 0 6px}
+article .en{font-size:17px;color:var(--muted);margin:0 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:500;cursor:pointer;border:none;color:var(--ink);font-family:inherit}
+.chip.rank{background:var(--accent);color:#fff}
+.req{font-size:14px;color:var(--muted);margin:-8px 0 16px}
+dl.stats{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 22px;font-size:14px}
+dl.stats dt{color:var(--muted);font-weight:500}
+dl.stats dd{margin:0}
+article p{margin:0 0 12px}
+article p.li{padding-left:16px;margin-bottom:4px}
+article p .lab{color:var(--accent);font-weight:600}
+a.x{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.tbl{overflow-x:auto;margin:6px 0 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;font-size:13.5px;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--chip);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.caption{font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--muted);margin:18px 0 4px}
+.note{font-size:12.5px;color:var(--muted);margin:-10px 0 14px}
+.asidebox{background:var(--aside);border-left:3px solid var(--accent);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:14px}
+.hl{animation:hl 2.2s ease-out}
+@keyframes hl{from{background:var(--accent-soft)}to{background:transparent}}
+.home h2{margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:18px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.card b{display:block;font-size:15px}
+.card span{color:var(--muted);font-size:12.5px}
+.subl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:14px 0 6px}
+.corepg{font-size:12px;font-weight:400;color:var(--muted,#888);margin-left:10px;white-space:nowrap}
+.d20box{border-left:3px solid;border-radius:6px;padding:7px 12px;margin:4px 0 16px;font-size:14px}
+.st-same{border-color:#3a9a5b;background:rgba(58,154,91,.10)}.st-mod{border-color:#d08a1e;background:rgba(208,138,30,.11)}
+.st-repl{border-color:#c0453a;background:rgba(192,69,58,.10)}.st-none{border-color:#888;background:rgba(136,136,136,.12)}
+.legend{list-style:none;padding:0}.legend li{margin:.4em 0;display:flex;gap:10px;align-items:center}.legend .d20box{margin:0;min-width:190px;font-weight:600}
+.d20ref{font-size:14px;border:1px dashed var(--accent);border-radius:8px;padding:7px 12px;margin:0 0 14px}
+.idx{columns:2;padding-left:1.2em}.idx li{margin:.15em 0}
+.subchip{background:var(--accent-soft);color:var(--link);text-decoration:none}
+.subbox{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:12px 16px;margin:18px 0}
+.subbox a.go{font-weight:600;color:var(--link);white-space:nowrap}
+td.rk{white-space:nowrap;color:var(--muted)}
+.foot{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin-top:28px}
+@media (max-width:820px){
+  #menuBtn{display:block}
+  aside#side{position:fixed;inset:var(--hh,57px) 0 0 0;width:auto;z-index:5;display:none}
+  aside#side.open{display:flex}
+  article{padding:20px 16px 60px}
+  #topnav{flex-wrap:nowrap;overflow-x:auto;margin-left:0}
+  header{flex-wrap:wrap;gap:6px 10px}
+  .nv .dd{position:fixed;left:8px;right:8px;top:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="menuBtn" aria-label="Browse">☰ Browse</button>
+  <h1><a href="#">Naruto <span>d20</span> Wiki</a></h1>
+  <nav id="topnav" aria-label="Main sections"></nav>
+</header>
+<div class="wrap">
+  <aside id="side">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search the whole book…" autocomplete="off">
+      <select id="chap"><option value="">All chapters</option></select>
+      <div id="techFilters">
+        <div class="row">
+          <select id="cat"><option value="">All types</option></select>
+          <select id="tag"><option value="">All tags / clans</option></select>
+        </div>
+        <select id="sub"><option value="">All subtypes</option></select>
+        <div class="row">
+          <select id="rmin"></select>
+          <select id="rmax"></select>
+        </div>
+        <button id="clearF" type="button">Clear technique filters</button>
+      </div>
+      <button id="foldAll" type="button">Expand all</button><div class="count" id="count">Loading…</div>
+    </div>
+    <ul id="list"></ul>
+  </aside>
+  <main id="main"><article id="view"></article></main>
+</div>
+<script>
+const CH={0:"Introduction",1:"Basic Game Mechanics",2:"Nonhuman Heroes",3:"Basic Classes",4:"Starting Occupations",5:"Skills",6:"Feats",7:"Equipment",8:"Ninja Ranks",9:"Advanced and Prestige Classes",10:"Techniques",11:"Bloodlines and Templates",12:"Friends and Foes",13:"Summoning",14:"Quests and Events",15:"Epics",16:"Ninja Tools",17:"Game Mastering"};
+const ORDER=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17];
+const NU=s=>String(s).replace(/\s*\[New Use\]/g,"");
+const D20ST={same:["Used as written","st-same"],mod:["Modified in Naruto d20","st-mod"],repl:["Replaced in Naruto d20","st-repl"],none:["Not used in Naruto d20","st-none"]};
+let T=[],P=[],S=[],E=[],byId={},titleOf={},subById={},ALIAS={};
+const KINDLAB={subtype:'(subtype)',owner:'techniques',category:'(technique category)',descriptor:'(descriptor)'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+Promise.all([fetch('techniques.json').then(r=>r.json()),fetch('pages.json').then(r=>r.json()),fetch('subtypes.json').then(r=>r.json()),fetch('aliases.json').then(r=>r.json())]).then(([t,p,s,al])=>{
+  T=t;P=p;S=s;ALIAS=al;
+  for(const x of S){x.set=new Set(x.techs);subById[x.id]=x;byId[x.id]={k:'s',x};titleOf['#'+x.id]=`${x.name} techniques (${x.techs.length})`;}
+  for(const x of T){byId[x.id]={k:'t',x};titleOf['#'+x.id]=x.name;}
+  for(const x of P){byId[x.id]={k:'p',x};titleOf['#'+x.id]=x.t;
+    for(const b of x.b){if(b.id){byId[b.id]={k:'a',x,b};titleOf['#'+b.id]=(b.text||segText(b.segs||[])).replace(/:$/,'')+' — '+x.t;}}}
+  const techText=x=>[x.name,x.typeline||'',...(x.body||[]).map(segText),x.see?x.see[0]:''].join(' ').toLowerCase();
+  const pageText=x=>[x.t,...x.b.map(blockText)].join(' ').toLowerCase();
+  for(const x of P){ if(x.lv==='chapter'&&!x.b.length) continue;
+    E.push({id:x.id,c:x.c,title:NU(x.t),sub:CH[x.c],order:x.pg,txt:null,src:x,mk:pageText});
+    x.b.forEach((b,i)=>{ if((b.merged||b.d20sec)&&b.id&&b.text!==x.t) E.push({id:b.id,c:x.c,title:NU(b.text),sub:`${CH[x.c]} · in ${NU(x.t)}`,order:x.pg+i/1000,txt:null,src:x,sec:1,mk:()=>b.text.toLowerCase()}); }); }
+  for(const x of [...S].sort((a,b)=>a.name.localeCompare(b.name)))
+    E.push({id:x.id,c:10,title:`${x.name} ${KINDLAB[x.kind]}`,sub:`${x.note||x.cats.join(', ')+' subtype'} · ${x.techs.length} techniques`,order:'',txt:null,src:x,sec:(x.kind==='descriptor'||x.kind==='subtype'||x.techs.length<2)?1:0,mk:x=>x.name.toLowerCase()+' '+KINDLAB[x.kind],subt:x});
+  for(const x of [...T].sort((a,b)=>a.romaji.localeCompare(b.romaji)))
+    E.push({id:x.id,c:10,title:x.romaji,sub:x.see?`${x.english} · see also`:`${x.english} · ${x.category} · Rank ${x.rank}`,order:x.romaji,txt:null,src:x,mk:techText,tech:x});
+  E=ORDER.flatMap(c=>E.filter(e=>e.c===c));   // keep chapters in book order (chapter 10's rule pages come before its technique groups)
+  for(const c of ORDER) $('#chap').innerHTML+=`<option value="${c}">${c===0?'':c+'. '}${esc(CH[c])} (${E.filter(e=>e.c===c&&!e.sec).length})</option>`;
+  RMAX=Math.max(...T.map(t=>t.rank||0));
+  for(let i=0;i<=RMAX;i++){$('#rmin').innerHTML+=`<option value="${i}">Min rank ${i}</option>`;$('#rmax').innerHTML+=`<option value="${i}" ${i===RMAX?'selected':''}>Max rank ${i}</option>`;}
+  const eOf=new Map(E.filter(e=>e.tech).map(e=>[e.tech,e]));
+  for(const t of T){ t._e=eOf.get(t); t._g=new Set([...Object.values(t.tref||{}),...(t.sub||[])]); }
+  for(const x of S) for(const id of x.techs){ const t=byId[id]&&byId[id].x; if(t&&t._g) t._g.add(x.id); }
+  buildNav(); renderList(); route();
+});
+
+function segText(segs){return (segs||[]).map(s=>s[1]).join('');}
+function blockText(b){
+  if(b.t==='p'||b.t==='aside'||b.t==='note'||b.t==='d20') return segText(b.segs);
+  if(b.t==='table') return b.rows.map(r=>r.c.map(segText).join(' ')).join(' ');
+  return b.text||'';
+}
+function segsHTML(segs){
+  return (segs||[]).map(([st,tx,href])=>{
+    let h=esc(tx);
+    if(st&&st.includes('I')) h=`<i>${h}</i>`;
+    if(st&&st.includes('B')) h=`<b>${h}</b>`;
+    if(href) h=`<a class="x" href="${esc(href)}" title="${esc(titleOf[href]||'')}">${h}</a>`;
+    return h;}).join('');
+}
+
+// ---- technique filters: each dropdown only offers choices that still have matching techniques
+let RMAX=0;
+function techPass(t,skip){
+  const cat=$('#cat').value, g=$('#tag').value, sb=$('#sub').value, lo=+$('#rmin').value, hi=+$('#rmax').value;
+  const q=$('#q').value.trim().toLowerCase();
+  if(t.see) return false;
+  if(skip!=='cat'&&cat&&t.category!==cat) return false;
+  if(skip!=='tag'&&g&&!t._g.has(g)) return false;
+  if(skip!=='sub'&&sb&&!t._g.has(sb)) return false;
+  if(skip!=='rank'&&t.rank!=null&&(t.rank<lo||t.rank>hi)) return false;
+  if(q&&t._e){ const e=t._e; if(e.txt===null) e.txt=e.mk(e.src); if(!q.split(/\s+/).every(w=>e.txt.includes(w)||e.title.toLowerCase().includes(w))) return false; }
+  return true;
+}
+function setTechFilters(f){
+  $('#chap').value='10'; $('#q').value=''; ['#cat','#tag','#sub'].forEach(s=>$(s).value=''); $('#rmin').value='0'; $('#rmax').value=String(RMAX);
+  refreshFacets(); if(f.cat) $('#cat').value=f.cat; if(f.tag) $('#tag').value=f.tag; if(f.sub) $('#sub').value=f.sub; renderList();
+}
+function techFiltersOn(){return $('#chap').value==='10'&&!!($('#cat').value||$('#tag').value||$('#sub').value||+$('#rmin').value>0||+$('#rmax').value<RMAX);}
+function refreshFacets(){
+  const count=(skip,key)=>{const m=new Map(); for(const t of T) if(techPass(t,skip)) for(const k of key(t)) m.set(k,(m.get(k)||0)+1); return m;};
+  const fill=(sel,first,html)=>{const v=sel.value; sel.innerHTML=`<option value="">${first}</option>`+html; sel.value=v; if(sel.value!==v) sel.value='';};
+  const cc=count('cat',t=>t.category?[t.category]:[]);
+  const cur=$('#cat').value;
+  fill($('#cat'),'All types',[...cc.keys()].concat(cur&&!cc.has(cur)?[cur]:[]).sort().map(c=>`<option value="${esc(c)}">${esc(c)} (${cc.get(c)||0})</option>`).join(''));
+  const opts=(m,list,sel)=>list.filter(x=>m.get(x.id)||x.id===sel).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${x.id}">${esc(x.name)} (${m.get(x.id)||0})</option>`).join('');
+  const tg=count('tag',t=>t._g), gsel=$('#tag').value;
+  const grp=(k,l)=>{const o=opts(tg,S.filter(x=>x.kind===k&&x.techs.length>=2),gsel); return o?`<optgroup label="${l}">${o}</optgroup>`:'';};
+  fill($('#tag'),'All tags / clans',grp('owner','Clans, villages &amp; characters')+grp('category','Categories')+grp('descriptor','Descriptors'));
+  const sc=count('sub',t=>t._g);
+  fill($('#sub'),'All subtypes',opts(sc,S.filter(x=>x.kind==='subtype'),$('#sub').value));
+  const rk=count('rank',t=>t.rank!=null?[t.rank]:[]);
+  for(const [id,lab] of [['#rmin','Min'],['#rmax','Max']]) [...$(id).options].forEach(o=>{o.disabled=!rk.has(+o.value)&&o.value!==$(id).value; o.textContent=`${lab} rank ${o.value}${rk.has(+o.value)?` (${rk.get(+o.value)})`:''}`;});
+  const any=$('#cat').value||$('#tag').value||$('#sub').value||+$('#rmin').value>0||+$('#rmax').value<RMAX;
+  $('#clearF').style.display=any?'':'none';
+}
+function matches(e){
+  const q=$('#q').value.trim().toLowerCase(), c=$('#chap').value;
+  if(c!=='' && e.c!==+c) return false;
+  if(c==='10' && e.subt){ const sb=$('#sub').value, cat=$('#cat').value;
+    if(sb&&e.id!==sb) return false; if(cat&&!e.subt.cats.includes(cat)) return false; if($('#tag').value) return false; }
+  if(c==='10' && e.tech){
+    const t=e.tech, cat=$('#cat').value, g=$('#tag').value, sb=$('#sub').value, lo=+$('#rmin').value;
+    if(t.see){ if(cat||g||sb||lo>0) return false; }
+    else if(!techPass(t)) return false;
+  }
+  if(q){ if(e.txt===null) e.txt=e.mk(e.src); return q.split(/\s+/).every(w=>e.txt.includes(w)||e.title.toLowerCase().includes(w)); }
+  return true;
+}
+function renderList(){
+  $('#techFilters').classList.toggle('on',$('#chap').value==='10');
+  if($('#chap').value==='10') refreshFacets();
+  const q=$('#q').value.trim().toLowerCase();
+  let items=E.filter(matches);
+  const tf=techFiltersOn();
+  if(!q) items=items.filter(e=>!e.sec&&(!e.tech||tf));   // sections, subtypes and single techniques show up only when searching or filtering
+  if(tf) items=items.filter(e=>e.tech);
+  if(q){ // title matches first
+    const tw=q.split(/\s+/);
+    items.sort((a,b)=>(tw.every(w=>b.title.toLowerCase().includes(w))-tw.every(w=>a.title.toLowerCase().includes(w))));
+  }
+  $('#count').textContent=q?`${items.length} results`:tf?`${items.length} techniques`:$('#chap').value==='10'?`${items.length} rule pages, categories and clans`:`${items.length} pages`;
+  const cur=curBase();
+  const groups=new Set(items.map(e=>e.c));
+  const fold=!q&&groups.size>1;            // collapsible only when browsing several chapters
+  $('#foldAll').style.display=fold?'':'none';
+  const curC=(E.find(e=>e.id===cur)||{}).c;
+  if(fold&&curC!==undefined&&!AUTO.has(curC)){OPEN.add(curC);AUTO.add(curC);saveOpen();}
+  const n={};items.forEach(e=>n[e.c]=(n[e.c]||0)+1);
+  let html='',last=null;
+  for(const e of items.slice(0,q?1500:items.length)){
+    const shut=fold&&!OPEN.has(e.c);
+    if(!q && e.c!==last){ html+=fold
+      ?`<li class="grp fold${shut?'':' open'}" data-g="${e.c}" role="button" tabindex="0" aria-expanded="${!shut}"><span class="car">▸</span>${e.c?e.c+'. ':''}${esc(CH[e.c])}<span class="cnt">${n[e.c]}</span></li>`
+      :`<li class="grp">${e.c?e.c+'. ':''}${esc(CH[e.c])}</li>`; last=e.c; }
+    html+=`<li data-c="${e.c}"${shut?' hidden':''}><a href="#${e.id}" class="${e.id===cur?'on':''}"><div class="n">${esc(e.title)}</div><div class="m">${esc(e.sub)}</div></a></li>`;
+  }
+  if(!q&&!tf&&$('#chap').value==='10') html=`<li class="hint">Pick a type, tag or subtype above to list techniques, or search by name. Below are the rules for techniques, then the technique categories and clans.</li>`+html;
+  $('#list').innerHTML=html;
+  updFoldAll();
+}
+['#q','#chap','#cat','#tag','#sub','#rmin','#rmax'].forEach(s=>$(s).addEventListener('input',renderList));
+let OPEN=new Set(),AUTO=new Set();
+try{OPEN=new Set(JSON.parse(localStorage.getItem('openChapters')||'[]'));}catch(e){}
+function saveOpen(){try{localStorage.setItem('openChapters',JSON.stringify([...OPEN]));}catch(e){}}
+function setGroup(c,open){
+  open?OPEN.add(c):OPEN.delete(c);
+  const g=document.querySelector(`#list li.grp[data-g="${c}"]`); if(!g) return;
+  g.classList.toggle('open',open); g.setAttribute('aria-expanded',open);
+  document.querySelectorAll(`#list li[data-c="${c}"]`).forEach(li=>li.hidden=!open);
+}
+function updFoldAll(){const gs=[...document.querySelectorAll('#list li.grp[data-g]')];
+  $('#foldAll').textContent=gs.length&&gs.every(g=>g.classList.contains('open'))?'Collapse all':'Expand all';}
+function toggleGroup(el){const c=+el.dataset.g; setGroup(c,!OPEN.has(c)); saveOpen(); updFoldAll();}
+$('#list').addEventListener('click',e=>{const g=e.target.closest('li.grp[data-g]'); if(g) toggleGroup(g);});
+$('#list').addEventListener('keydown',e=>{const g=e.target.closest('li.grp[data-g]'); if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleGroup(g);}});
+$('#foldAll').addEventListener('click',()=>{const gs=[...document.querySelectorAll('#list li.grp[data-g]')];
+  const open=!gs.every(g=>g.classList.contains('open')); gs.forEach(g=>setGroup(+g.dataset.g,open)); saveOpen(); updFoldAll();});
+function curBase(){const h=location.hash.slice(1); const r=byId[h]; return r?(r.k==='a'?r.x.id:h):'';}
+
+function para(b){
+  const s=b.segs||[];
+  const first=s[0]&&s[0][1].trim();
+  if(first && /^[-•]/.test(first)) return `<p class="li">${segsHTML(s)}</p>`;
+  return `<p${b.id?` id="${b.id}"`:''}>${segsHTML(s)}</p>`;
+}
+function tableHTML(b){
+  return `<div class="tbl"><table>${b.rows.map(r=>`<tr>${r.c.map(c=>r.h?`<th>${segsHTML(c)}</th>`:`<td>${segsHTML(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+function showPage(x,anchor){
+  document.title=`${x.t} — Naruto d20 Wiki`;
+  let h=`<div class="crumb"><a href="#" data-chap="${x.c}">${x.c?x.c+'. ':''}${esc(CH[x.c])}</a> · ${Number.isInteger(x.pg)?'book page '+x.pg:'core rules, from the d20 Modern Core Rulebook'}</div><h2>${esc(NU(x.t))}</h2>`;
+  for(const b of x.b){
+    if(b.t==='h') {const tag=b.core?`<span class="corepg" title="Page in the d20 Modern Core Rulebook, which Naruto d20 is built on">d20 Modern p. ${b.core}</span>`:''; h+= b.lvl<=2?`<h3${b.id?` id="${b.id}"`:''}>${esc(NU(b.text))}${tag}</h3>`:`<h4${b.id?` id="${b.id}"`:''}>${esc(NU(b.text))}${tag}</h4>`;}
+    else if(b.t==='sub') h+=`<div class="subl">${esc(b.text)}</div>`;
+    else if(b.t==='d20'){const [lab,cls]=D20ST[b.st]||D20ST.same; h+=`<div class="d20box ${cls}"><b>In Naruto d20: ${{same:'used as written',mod:'modified',repl:'replaced',none:'not used'}[b.st]||'used as written'}.</b> ${segsHTML(b.segs)}</div>`;}
+    else if(b.t==='d20ref') h+=`<div class="d20ref">Base rules: <a class="x" href="${esc(b.href)}">${esc(b.label)}</a>${b.pg?` (core rulebook p. ${b.pg})`:''}. This entry describes only what Naruto d20 adds or changes.</div>`;
+    else if(b.t==='legend') h+=`<ul class="legend">${Object.values(D20ST).map(([l,c])=>`<li><span class="d20box ${c}">${l}</span>${{'st-same':'Naruto d20 uses the rule unchanged.','st-mod':'Naruto d20 uses the rule with changes, and links to them.','st-repl':'Naruto d20 has its own rule instead; the link goes to it.','st-none':'Naruto d20 doesn\'t use the rule.'}[c]}</li>`).join('')}</ul>`;
+    else if(b.t==='p') h+=para(b);
+    else if(b.t==='table') h+=tableHTML(b);
+    else if(b.t==='caption') h+=`<div class="caption">${esc(b.text)}</div>`;
+    else if(b.t==='note') h+=`<div class="note">${segsHTML(b.segs)}</div>`;
+    else if(b.t==='aside') h+=`<div class="asidebox">${segsHTML(b.segs)}</div>`;
+    else if(b.t==='subtype') h+=subBlock(subById[b.sub]);
+    else if(b.t==='index') h+=`<ul class="idx">${b.links.map(([t,hr])=>`<li><a class="x" href="${hr}">${esc(t)}</a></li>`).join('')}</ul>`;
+  }
+  $('#view').innerHTML=`<div class="pg"><div class="body">${h}${prevNext(x)}</div>${relatedBox(x)}</div>`;
+  $('#view').classList.add('wide'); markNav(x);
+  if(anchor){ const el=document.getElementById(anchor); if(el){ el.scrollIntoView({block:'start'}); el.classList.add('hl'); return true; } }
+  return false;
+}
+const LABEL=/^(Empower|Mastery|Expendable Components:|Material Focus:|Material Components?:?|XP Cost:|Special:|Note:|Focus:|Sustain:?)(\s+|$)/;
+function showTech(t){
+  document.title=`${t.romaji} — Naruto d20 Wiki`;
+  const crumb=`<div class="crumb"><a href="#" data-chap="10">10. Techniques</a></div>`;
+  if(t.see){
+    const [tg,href]=t.see;
+    $('#view').innerHTML=`${crumb}<h2>${esc(t.romaji)}</h2><div class="en">${esc(t.english)}</div><p>This technique is described as part of ${href?`<a class="x" href="${href}">${esc(titleOf[href]||tg)}</a>`:esc(tg)}.</p>`;
+    return;
+  }
+  const chips=[`<span class="chip rank">Rank ${t.rank} · ${esc(t.cls)}</span>`,`<button class="chip" data-cat="${esc(t.category)}">${esc(t.category)}</button>`,
+    ...(t.sub||[]).map(id=>`<a class="chip subchip" href="#${id}" title="All ${esc(subById[id].name)} techniques">${esc(subById[id].name.replace(/^Training: /,''))} subtype →</a>`),
+    ...(t.tags||[]).map(g=>{const id=(t.tref||{})[g];return id&&subById[id].techs.length>=2?`<a class="chip subchip" href="#${id}" title="All ${esc(subById[id].name)} techniques">${esc(g)} →</a>`:`<span class="chip">${esc(g)}</span>`;})].join('');
+  const stats=Object.entries(t.fields).filter(([k])=>k!=='Rank').map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  const body=(t.body||[]).map(s=>{
+    const txt=segText(s), m=txt.match(LABEL);
+    if(m){ // bold the label, keep links in the remainder
+      let n=m[0].length, out=[], done=false;
+      for(const seg of s){ if(!done){ const tx=seg[1]; if(tx.length<=n){n-=tx.length; continue;} out.push([seg[0],tx.slice(n),seg[2]]); done=true;} else out.push(seg); }
+      return `<p><span class="lab">${esc(m[1].replace(/:$/,''))}.</span> ${segsHTML(out)}</p>`;
+    }
+    if(/^-/.test(txt)) return `<p class="li">• ${segsHTML(s).replace(/^-\s*/,'')}</p>`;
+    return `<p>${segsHTML(s)}</p>`;
+  }).join('');
+  $('#view').innerHTML=`${crumb}<h2>${esc(t.romaji)}</h2>${t.english?`<div class="en">${esc(t.english)}</div>`:''}<div class="chips">${chips}</div>${t.req&&t.req.length?`<div class="req">${segsHTML(t.req)}</div>`:''}<dl class="stats">${stats}</dl>${body}`;
+}
+function subRows(x){
+  const ts=x.techs.map(id=>byId[id].x).sort((a,b)=>(a.rank-b.rank)||a.romaji.localeCompare(b.romaji));
+  return `<div class="tbl"><table><tr><th>Rank</th><th>Technique</th><th>English name</th><th>Tags</th></tr>${ts.map(t=>
+    `<tr><td class="rk">${t.rank} · ${esc(t.cls)}</td><td><a class="x" href="#${t.id}">${esc(t.romaji)}</a></td><td>${esc(t.english)}</td><td>${esc((t.tags||[]).join(', '))}</td></tr>`).join('')}</table></div>`;
+}
+function subBlock(x){
+  if(!x) return '';
+  if(x.techs.length<=10) return `<h4>${esc(x.name)} ${x.kind==='owner'?'hijutsu &amp; kinjutsu':'techniques'}</h4>${subRows(x)}`;
+  return `<div class="subbox"><div>There are <b>${x.techs.length}</b> ${esc(x.name)} techniques (${esc(x.note||x.cats.join(', ')+' subtype')}).</div><a class="go" href="#${x.id}">See the full list →</a></div>`;
+}
+function showSub(x){
+  document.title=`${x.name} techniques — Naruto d20 Wiki`;
+  const what=x.kind==='subtype'?`${x.cats.join(', ')} subtype`:x.kind==='owner'?'Hijutsu and kinjutsu':x.kind==='category'?'Technique category':'Descriptor';
+  const intro=x.kind==='owner'?`Every secret (hijutsu) or forbidden (kinjutsu) technique belonging to ${esc(x.name)}`:x.kind==='subtype'?`Every technique of the ${esc(x.name)} subtype`:`Every technique tagged ${esc(x.name)}`;
+  $('#view').innerHTML=`<div class="crumb"><a href="#" data-chap="10">10. Techniques</a> · ${x.kind==='subtype'?'subtype':'tag'}</div><h2>${esc(x.name)}${x.kind==='owner'?' techniques':''}</h2>
+  <div class="en">${what} · ${x.techs.length} techniques</div>
+  <p>${intro}, from lowest to highest rank. <a class="x" href="#" data-${x.kind==='subtype'?'sub':'tag'}="${x.id}">Show them in the sidebar</a> to combine with other filters.</p>${subRows(x)}`;
+}
+function home(){
+  document.title='Naruto d20 Wiki';
+  const cards=ORDER.map(c=>`<button class="card" data-chap="${c}"><b>${c?c+'. ':''}${esc(CH[c])}</b><span>${c===10?T.filter(t=>!t.see).length+' techniques':E.filter(e=>e.c===c&&!e.sec).length+' pages'}</span></button>`).join('');
+  $('#view').innerHTML=`<div class="home"><h2>Naruto d20 Wiki</h2>
+  <p>The whole <i>Naruto: d20</i> rulebook, ${E.filter(e=>!e.sec).length} pages and techniques across ${ORDER.length} chapters. New to the game? Start with <a class="x" href="#how-to-play">How to Play</a>. Search on the left, pick a chapter to browse it, and follow underlined names. Feats, skills, techniques, bloodlines, abilities, classes and characters link to where they're defined.</p>
+  <div class="grid">${cards}</div>
+  <button class="card" id="rnd" style="width:auto">🎲 <span>Random technique</span></button>
+  <p class="foot">Naruto: d20 by Frankto Vinneti / Runik Editions, distributed free under the Open Gaming License. Naruto is the property of Masashi Kishimoto and Studio Pierrot. Text was extracted automatically from the PDF, so expect occasional formatting slips. Naruto d20 is built on the <i>d20 Modern Roleplaying Game</i> (Wizards of the Coast, 2002). The core rules this wiki includes (marked with a "d20 Modern p." page) are summaries in our own words, not the official text.</p></div>`;
+}
+const NAV=[
+ ["Start Here",[["How to Play","The basics, for new players"],["Character Creation","Build a character step by step"],["Introduction","About Naruto d20"]]],
+ ["Rules",[["Basic Game Mechanics","What Naruto d20 changes"],["Chakra","The energy behind techniques"],["Combat","Rounds, actions and attacks"],["Combat Maneuvers and Modifiers","Grapple, trip, cover, flanking"],["Injury, Death and Healing"],["Conditions","Stunned, prone, dazzled and more"],["Hazards and the Environment"],["Strength Ranks and Speed Ranks"],["Variants","Optional rules"]]],
+ ["Characters",[["Nonhuman Heroes","Races"],["Basic Classes","The six starting classes"],["Starting Occupations"],["Shinobi Clans and Occupations","Clans"],["Skills"],["Feats"],["Ninja Ranks"],["Advanced and Prestige Classes"],["Bloodlines and Templates"]]],
+ ["Techniques",[["Techniques","Browse and filter every technique",10],["How Techniques Work","Reading a technique entry: rank, time, range, saves"],["Technique Types and Subtypes","Ninjutsu, Genjutsu, Taijutsu, Fuinjutsu and more"],["Learning and Performing Techniques","Learn checks, training time, perform requirements"],["Elemental Chakra Nature","Fire, wind, lightning, earth, water"],["Summoning"]]],
+ ["Gear",[["Equipment","Wealth and buying items"],["Weapons"],["Armors"],["Explosives"],["Shinobi Drugs"],["Ninja Tools","Seals, puppets and special items"]]],
+ ["World & GM",[["Friends and Foes","Characters and creatures"],["Quests and Events","Missions and exams"],["Epics","Play beyond 20th level"],["Game Mastering","Running the game"],["Hidden Village Generation"]]],
+];
+function pageByTitle(t){return P.find(x=>x.t===t&&x.lv!=='chapter')||P.find(x=>x.t===t)||null;}
+function buildNav(){
+  $('#topnav').innerHTML=NAV.map(([lab,items],i)=>`<div class="nv" data-i="${i}"><button aria-haspopup="true">${esc(lab)} ▾</button><div class="dd">${
+    items.map(([t,d,chap])=>{ if(chap!==undefined) return `<a href="#" data-chap="${chap}">${esc(t)}${d?`<small>${esc(d)}</small>`:''}</a>`;
+      const x=pageByTitle(t)||E.find(e=>e.title===t); return x?`<a href="#${x.id}">${esc(t)}${d?`<small>${esc(d)}</small>`:''}</a>`:''; }).join('')}</div></div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.nv>button'); const open=document.querySelector('.nv.open');
+  if(b){ const n=b.parentNode; if(open&&open!==n) open.classList.remove('open'); n.classList.toggle('open'); return; }
+  if(open&&(!e.target.closest('.nv')||e.target.closest('.dd a'))) open.classList.remove('open');
+});
+addEventListener('keydown',e=>{if(e.key==='Escape') document.querySelectorAll('.nv.open').forEach(n=>n.classList.remove('open'));});
+function markNav(x){
+  document.querySelectorAll('.nv>button').forEach((b,i)=>b.classList.toggle('cur',!!x&&NAV[i][1].some(([t,,chap])=>chap!==undefined?x.c===chap:pageByTitle(t)===x)));
+}
+const REL={"How to Play":["Character Creation","Basic Game Mechanics","Combat","Skills","Feats","Chakra"],
+ "Character Creation":["How to Play","Basic Classes","Starting Occupations","Skills","Feats","Equipment"],
+ "Combat":["Combat Maneuvers and Modifiers","Injury, Death and Healing","Conditions","Basic Game Mechanics"],
+ "Combat Maneuvers and Modifiers":["Combat","Conditions","Feats"],
+ "Injury, Death and Healing":["Combat","Conditions","Hazards and the Environment","Chakra"],
+ "Conditions":["Combat","Injury, Death and Healing","Hazards and the Environment"],
+ "Hazards and the Environment":["Conditions","Injury, Death and Healing"],
+ "Basic Game Mechanics":["How to Play","Chakra","Combat","Variants"],
+ "Chakra":["Basic Game Mechanics","Elemental Chakra Nature","Skills","How Techniques Work"],
+ "How Techniques Work":["Technique Types and Subtypes","Learning and Performing Techniques","Chakra","Conditions"],
+ "Technique Types and Subtypes":["How Techniques Work","Learning and Performing Techniques","Elemental Chakra Nature"],
+ "Learning and Performing Techniques":["How Techniques Work","Technique Types and Subtypes","Skills","Chakra"],
+ "Skills":["How to Play","Feats","Character Creation"],"Feats":["Skills","Character Creation","Basic Classes"],
+ "Equipment":["Weapons","Armors","Character Creation","Game Mastering"]};
+let LINKS=null;   // page id -> Map(other page id -> count), both directions
+function pageOfHref(h){const r=byId[(h||'').slice(1)]||byId[ALIAS[(h||'').slice(1)]]; return r&&(r.k==='p'||r.k==='a')?r.x.id:null;}
+function linkGraph(){
+  LINKS={}; const bump=(a,b,n)=>{if(a===b)return;(LINKS[a]=LINKS[a]||new Map()).set(b,(LINKS[a].get(b)||0)+n);};
+  for(const x of P){ for(const b of x.b){ const segs=[...(b.segs||[])]; (b.rows||[]).forEach(r=>r.c.forEach(c=>segs.push(...c)));
+      for(const s of segs){ const o=s[2]&&pageOfHref(s[2]); if(o){bump(x.id,o,1);bump(o,x.id,1);} } } }
+}
+function relatedBox(x){
+  if(!LINKS) linkGraph();
+  const seen=new Set([x.id]), rel=[];
+  for(const t of REL[x.t]||[]){const y=pageByTitle(t); if(y&&!seen.has(y.id)){seen.add(y.id);rel.push(y);}}
+  const sc=([id,n])=>n*(byId[id].x.c===x.c?2:1);
+  const auto=[...(LINKS[x.id]||new Map())].filter(([id,n])=>n>=2&&!seen.has(id)&&byId[id]&&byId[id].k==='p'&&byId[id].x.lv!=='chapter').sort((a,b)=>sc(b)-sc(a));
+  const cap=rel.length>=4?rel.length:8;
+  for(const [id] of auto){ if(rel.length>=cap) break; rel.push(byId[id].x); seen.add(id); }
+  const heads=x.b.filter(b=>b.t==='h'&&b.lvl<=2&&b.id&&NU(b.text)!==NU(x.t));
+  let toc='';
+  if(heads.length>=3){
+    const li=heads.map(b=>`<li><a href="#${b.id}">${esc(NU(b.text))}</a></li>`);
+    toc=`<h5>On this page</h5>`+(li.length>14?`<ul class="toc">${li.slice(0,10).join('')}</ul><details><summary>Show all ${li.length} sections</summary><ul class="toc">${li.slice(10).join('')}</ul></details><div style="height:10px"></div>`:`<ul class="toc">${li.join('')}</ul>`);
+  }
+  const rl=rel.length?`<h5>Related topics</h5><ul>${rel.map(y=>`<li><a href="#${y.id}">${esc(NU(y.t))}</a></li>`).join('')}</ul>`:'';
+  return toc||rl?`<aside class="rel">${toc}${rl}</aside>`:'';
+}
+function prevNext(x){
+  const ps=P.filter(y=>y.c===x.c); const i=ps.indexOf(x);
+  const a=ps[i-1], b=ps[i+1]; if(!a&&!b) return '';
+  return `<nav class="pn">${a?`<a href="#${a.id}"><small>← Previous</small>${esc(NU(a.t))}</a>`:''}${b?`<a class="nx" href="#${b.id}"><small>Next →</small>${esc(NU(b.t))}</a>`:''}</nav>`;
+}
+
+function route(){
+  const h=location.hash.slice(1), r=byId[h];
+  if(!r&&ALIAS[h]){ location.replace('#'+ALIAS[h]); return; }
+  let anchored=false;
+  $('#view').classList.remove('wide'); markNav(r&&(r.k==='t'||r.k==='s')?{c:10}:null);
+  if(!r) home();
+  else if(r.k==='t') showTech(r.x);
+  else if(r.k==='s') showSub(r.x);
+  else if(r.k==='p') showPage(r.x);
+  else anchored=showPage(r.x,r.b.id);
+  if(!anchored) $('#main').scrollTop=0;
+  $('#side').classList.remove('open');
+  const cur=curBase();
+  document.querySelectorAll('#list a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur));
+}
+addEventListener('hashchange',route);
+document.addEventListener('click',e=>{
+  const ch=e.target.closest('[data-chap]');
+  if(ch){ e.preventDefault(); $('#chap').value=ch.dataset.chap; $('#q').value=''; renderList(); $('#side').classList.add('open'); $('#list').scrollTop=0; return; }
+  const fs=e.target.closest('[data-sub]');
+  if(fs){ setTechFilters({sub:fs.dataset.sub}); $('#side').classList.add('open'); $('#list').scrollTop=0; return; }
+  const c=e.target.closest('[data-cat],[data-tag]');
+  if(c){ setTechFilters({cat:c.dataset.cat,tag:c.dataset.tag}); $('#side').classList.add('open'); $('#list').scrollTop=0; }
+  if(e.target.closest('#rnd')){ const f=T.filter(t=>!t.see); location.hash=f[Math.floor(Math.random()*f.length)].id; }
+});
+$('#clearF').addEventListener('click',()=>{['#cat','#tag','#sub'].forEach(s=>$(s).value='');$('#rmin').value='0';$('#rmax').value=String(RMAX);renderList();});
+$('#menuBtn').addEventListener('click',()=>$('#side').classList.toggle('open'));
+function fitSide(){document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');}
+addEventListener('resize',fitSide); fitSide();
+</script>
+</body>
+</html>
