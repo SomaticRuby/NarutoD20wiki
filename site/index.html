@@ -459,7 +459,7 @@ function relatedBox(x){
 }
 // ---- Report a problem: paste the Google Form link below. For the page name to fill in automatically,
 // use the form's "Get pre-filled link" with the text PAGE in the page-name question, and paste that link instead.
-const REPORT_FORM='';
+const REPORT_FORM='https://docs.google.com/forms/d/e/1FAIpQLSd9xUzsu9LfVQ8MEvmf0uzIGTh-n3f2_pvBzmnbvNC8dqppIA/viewform';
 function reportLink(name){
   if(!REPORT_FORM) return '';
   const where=`${name} (${location.href.split('#')[0]}#${location.hash.slice(1)})`;
