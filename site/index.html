@@ -101,6 +101,10 @@ header h1 span{color:var(--accent)}
   .pg>.rel{grid-column:2;grid-row:1;position:sticky;top:18px;align-self:start;max-height:calc(100vh - 110px);overflow-y:auto;margin:0}
   .pg>.body{grid-column:1;grid-row:1;min-width:0}
 }
+.hnav{display:flex;gap:4px;flex:none}
+.hnav button{width:34px;height:34px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;cursor:pointer;padding:0;display:grid;place-items:center}
+.hnav button:disabled{opacity:.35;cursor:default}
+@media (hover:hover){.hnav button:not(:disabled):hover{border-color:var(--accent);color:var(--accent)}}
 #menuBtn{display:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
 .wrap{flex:1;display:flex;min-height:0}
 aside#side{width:360px;flex-shrink:0;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
@@ -290,6 +294,7 @@ td.rk{white-space:nowrap;color:var(--muted)}
 <body>
 <header>
   <button id="menuBtn" aria-label="Browse">☰ Browse</button>
+  <span class="hnav"><button id="navBack" aria-label="Back" title="Back (Alt+←)" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="navFwd" aria-label="Forward" title="Forward (Alt+→)" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
   <h1><a href="#">Naruto <span>d20</span> Wiki</a></h1>
   <nav id="topnav" aria-label="Main sections"></nav>
 </header>
@@ -351,7 +356,7 @@ Promise.all([fetch('techniques.json').then(r=>r.json()),fetch('pages.json').then
   const eOf=new Map(E.filter(e=>e.tech).map(e=>[e.tech,e]));
   for(const t of T){ t._e=eOf.get(t); t._g=new Set([...Object.values(t.tref||{}),...(t.sub||[])]); }
   for(const x of S) for(const id of x.techs){ const t=byId[id]&&byId[id].x; if(t&&t._g) t._g.add(x.id); }
-  buildNav(); renderList(); route();
+  buildNav(); renderList(); navRecord(); route();
 });
 
 function segText(segs){return (segs||[]).map(s=>s[1]).join('');}
@@ -1160,7 +1165,26 @@ function route(){
   const cur=curBase();
   document.querySelectorAll('#list a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur));
 }
-addEventListener('hashchange',route);
+// ---- in-page back / forward (works inside the Claude frame too, where the browser's own buttons may leave the page)
+const NAVH={st:[],sc:[],i:-1,mode:null};
+const curH=()=>location.hash||'#';
+function navRecord(){
+  const h=curH();
+  if(NAVH.mode!=null) NAVH.mode=null;
+  else if(NAVH.st[NAVH.i]!==h){ NAVH.st=NAVH.st.slice(0,NAVH.i+1); NAVH.sc=NAVH.sc.slice(0,NAVH.i+1); NAVH.st.push(h); NAVH.i++; }
+  $('#navBack').disabled=NAVH.i<=0; $('#navFwd').disabled=NAVH.i>=NAVH.st.length-1;
+}
+function navGo(d){
+  const j=NAVH.i+d; if(j<0||j>=NAVH.st.length) return;
+  hideTip(); NAVH.sc[NAVH.i]=$('#main').scrollTop; NAVH.st[NAVH.i]=curH();   // keep pages that rewrite their own address (compare table)
+  NAVH.i=j; NAVH.mode=d;
+  if(curH()===NAVH.st[j]){ NAVH.mode=null; route(); restoreScroll(); navRecord(); } else location.hash=NAVH.st[j];
+}
+function restoreScroll(){ const y=NAVH.sc[NAVH.i]; if(y!=null){ const set=()=>{$('#main').scrollTop=y;}; requestAnimationFrame(set); setTimeout(set,120); } }
+addEventListener('hashchange',()=>{ const back=NAVH.mode!=null; if(!back) NAVH.sc[NAVH.i]=$('#main').scrollTop; navRecord(); route(); if(back) restoreScroll(); });
+$('#navBack').addEventListener('click',()=>navGo(-1));
+$('#navFwd').addEventListener('click',()=>navGo(1));
+addEventListener('keydown',e=>{ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest('input,textarea,select')){ e.preventDefault(); navGo(e.key==='ArrowLeft'?-1:1); } });
 document.addEventListener('click',e=>{ const p=e.target.closest('[data-print]'); if(p){ e.preventDefault(); hideTip(); window.print(); } });
 document.addEventListener('click',e=>{
   const ch=e.target.closest('[data-chap]');
