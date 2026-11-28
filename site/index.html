@@ -59,6 +59,32 @@ header h1 span{color:var(--accent)}
 .gloss .hl{background:var(--accent-soft);border-radius:6px}
 .gloss .none{color:var(--muted);margin-top:16px}
 @media print{#tip{display:none!important}.gl{text-decoration:none}.gloss .gtools,.gloss .gchips,.gloss .letters{display:none}}
+#cmpBtn{display:block;margin:8px 0 0;font-size:13.5px;color:var(--link);text-decoration:none;font-weight:600}
+#cmpBtn:hover{text-decoration:underline}
+.cmp .ctools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+.cmp .ctools input[type=search]{flex:1 1 200px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit}
+.cmp .ctools label{font-size:13.5px;display:flex;gap:5px;align-items:center;cursor:pointer}
+.cmp .ctools button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+.cmp .cols{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 10px}
+.cmp .cols button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.cmp .cols button.on{background:var(--chip);color:var(--ink);border-color:var(--muted)}
+.cmp .cols span{font-size:12.5px;color:var(--muted);margin-right:2px;align-self:center}
+.cmp .sum{font-size:14px;color:var(--muted);margin:0 0 4px}
+.cmp .tbl{max-height:calc(100vh - 290px);overflow:auto}
+.cmp table{font-size:13px}
+.cmp th{position:sticky;top:0;z-index:2;cursor:pointer;user-select:none}
+.cmp th.nos{cursor:default}
+.cmp th .ar{color:var(--accent);margin-left:3px}
+.cmp td.ck,.cmp th.ck{position:sticky;left:0;background:var(--panel);z-index:1;width:34px;min-width:34px;max-width:34px;box-sizing:border-box}
+.cmp th.ck{z-index:3;background:var(--chip)}
+.cmp tr.sel td.ck,.cmp tr.sel td.nm{background:var(--accent-soft)}
+.cmp td.nm,.cmp th.nm{position:sticky;left:34px;background:var(--panel);z-index:1;min-width:190px;max-width:240px}
+.cmp th.nm{z-index:3;background:var(--chip)}
+.cmp td.nm small{display:block;color:var(--muted)}
+.cmp tr.sel td{background:var(--accent-soft)}
+.cmp td{min-width:90px}
+.cmp td.n{white-space:nowrap}
+.cmp .empty{color:var(--muted);padding:18px}
 .rel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 20px;font-size:13.5px}
 .rel h5{margin:0 0 6px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .rel ul{list-style:none;margin:0 0 12px;padding:0}.rel ul:last-child{margin-bottom:0}
@@ -157,6 +183,38 @@ td.rk{white-space:nowrap;color:var(--muted)}
   header{flex-wrap:wrap;gap:6px 10px}
   .nv .dd{position:fixed;left:8px;right:8px;top:auto}
 }
+@media print{
+  @page{margin:14mm 12mm}
+  @page wide{size:landscape;margin:10mm}
+  :root{--bg:#fff;--panel:#fff;--ink:#000;--muted:#444;--line:#bbb;--accent:#000;--accent-soft:#eee;--chip:#f2f2f2;--link:#000;--aside:#f5f5f5}
+  html,body{height:auto;background:#fff;color:#000;display:block;font-size:11pt;line-height:1.45}
+  header,#side,#menuBtn,.rel,.pn,.report,#cmpBtn,.cmp .ctools,.cmp .cols,.cmp .ck,#rnd,.home .grid,.nv,.gchips,.cmp .ctools{display:none!important}
+  .chip{border:1px solid #999;background:none!important;color:#000}
+  .wrap,main{display:block;overflow:visible!important;height:auto}
+  article,article.wide{max-width:none;margin:0;padding:0}
+  .pg{display:block}
+  a,a.x,.crumb a{color:#000;text-decoration:none}
+  article h2{font-size:20pt}
+  article h3{font-size:14pt;break-after:avoid}
+  article h4{break-after:avoid}
+  p{orphans:3;widows:3}
+  .tbl{overflow:visible;border:1px solid #bbb;max-height:none!important}
+  table{font-size:9.5pt}
+  tr,dl.stats,.asidebox,.d20box,.subbox{break-inside:avoid}
+  th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .cmp th,.cmp td.nm,.cmp th.nm{position:static}
+  .cmp td,.cmp td.nm,.cmp th{min-width:0;max-width:none;white-space:normal}
+  .cmp td.n{white-space:normal}
+  .cmp table{font-size:8.5pt}
+  .cmp th,.cmp td{padding:3px 5px}
+  .cmp{page:wide}
+  .chip,.chip.rank{color:#000!important;background:none!important}
+  .cmp tr.sel td{background:none}
+  dl.stats{background:none}
+  .hl{background:none!important}
+  .corepg{border:1px solid #999}
+  .crumb::after{content:" · Naruto d20 Wiki"}
+}
 </style>
 </head>
 <body>
@@ -181,6 +239,7 @@ td.rk{white-space:nowrap;color:var(--muted)}
           <select id="rmax"></select>
         </div>
         <button id="clearF" type="button">Clear technique filters</button>
+        <a id="cmpBtn" href="#compare">Compare in a table →</a>
       </div>
       <button id="foldAll" type="button">Expand all</button><div class="count" id="count">Loading…</div>
     </div>
@@ -319,6 +378,8 @@ function renderList(){
   if(!q&&!tf&&$('#chap').value==='10') html=`<li class="hint">Pick a type, tag or subtype above to list techniques, or search by name. Below are the rules for techniques, then the technique categories and clans.</li>`+html;
   $('#list').innerHTML=html;
   updFoldAll();
+  const cb=$('#cmpBtn'); if(cb){ const n=T.filter(t=>techPass(t)).length; cb.textContent=`Compare ${tf||$('#q').value.trim()?`these ${n}`:`all ${n}`} techniques in a table →`; cb.href='#'+compareHash(); }
+  if(CMP.open&&location.hash.startsWith('#compare')&&!CMP.applying){ history.replaceState(null,'','#'+compareHash()); showCompare(); }
 }
 ['#q','#chap','#cat','#tag','#sub','#rmin','#rmax'].forEach(s=>$(s).addEventListener('input',renderList));
 let OPEN=new Set(),AUTO=new Set();
@@ -416,7 +477,7 @@ function showSub(x){
   const intro=x.kind==='owner'?`Every secret (hijutsu) or forbidden (kinjutsu) technique belonging to ${esc(x.name)}`:x.kind==='subtype'?`Every technique of the ${esc(x.name)} subtype`:`Every technique tagged ${esc(x.name)}`;
   $('#view').innerHTML=`<div class="crumb"><a href="#" data-chap="10">10. Techniques</a> · ${x.kind==='subtype'?'subtype':'tag'}</div><h2>${esc(x.name)}${x.kind==='owner'?' techniques':''}</h2>
   <div class="en">${what} · ${x.techs.length} techniques</div>
-  <p>${intro}, from lowest to highest rank. <a class="x" href="#" data-${x.kind==='subtype'?'sub':'tag'}="${x.id}">Show them in the sidebar</a> to combine with other filters.</p>${subRows(x)}`;
+  <p>${intro}, from lowest to highest rank. <a class="x" href="#" data-${x.kind==='subtype'?'sub':'tag'}="${x.id}">Show them in the sidebar</a> to combine with other filters, or <a class="x" href="#compare/${x.kind==='subtype'?'sub':'tag'}=${encodeURIComponent(x.id)}">compare them in a table</a>.</p>${subRows(x)}`;
 }
 function home(){
   document.title='Naruto d20 Wiki';
@@ -431,14 +492,15 @@ const NAV=[
  ["Start Here",[["How to Play","The basics, for new players"],["Glossary","Plain definitions of game terms"],["Character Creation","Build a character step by step"],["Introduction","About Naruto d20"]]],
  ["Rules",[["Basic Game Mechanics","What Naruto d20 changes"],["Chakra","The energy behind techniques"],["Combat","Rounds, actions and attacks"],["Combat Maneuvers and Modifiers","Grapple, trip, cover, flanking"],["Injury, Death and Healing"],["Conditions","Stunned, prone, dazzled and more"],["Hazards and the Environment"],["Strength Ranks and Speed Ranks"],["Variants","Optional rules"]]],
  ["Characters",[["Nonhuman Heroes","Races"],["Basic Classes","The six starting classes"],["Starting Occupations"],["Shinobi Clans and Occupations","Clans"],["Skills"],["Feats"],["Ninja Ranks"],["Advanced and Prestige Classes"],["Bloodlines and Templates"]]],
- ["Techniques",[["Techniques","Browse and filter every technique",10],["How Techniques Work","Reading a technique entry: rank, time, range, saves"],["Technique Types and Subtypes","Ninjutsu, Genjutsu, Taijutsu, Fuinjutsu and more"],["Learning and Performing Techniques","Learn checks, training time, perform requirements"],["Elemental Chakra Nature","Fire, wind, lightning, earth, water"],["Summoning"]]],
+ ["Techniques",[["Techniques","Browse and filter every technique",10],["Compare techniques","Sortable table, side by side","#compare"],["How Techniques Work","Reading a technique entry: rank, time, range, saves"],["Technique Types and Subtypes","Ninjutsu, Genjutsu, Taijutsu, Fuinjutsu and more"],["Learning and Performing Techniques","Learn checks, training time, perform requirements"],["Elemental Chakra Nature","Fire, wind, lightning, earth, water"],["Summoning"]]],
  ["Gear",[["Equipment","Wealth and buying items"],["Weapons"],["Armors"],["Explosives"],["Shinobi Drugs"],["Ninja Tools","Seals, puppets and special items"]]],
  ["World & GM",[["Friends and Foes","Characters and creatures"],["Quests and Events","Missions and exams"],["Epics","Play beyond 20th level"],["Game Mastering","Running the game"],["Hidden Village Generation"]]],
 ];
 function pageByTitle(t){return P.find(x=>x.t===t&&x.lv!=='chapter')||P.find(x=>x.t===t)||null;}
 function buildNav(){
   $('#topnav').innerHTML=NAV.map(([lab,items],i)=>`<div class="nv" data-i="${i}"><button aria-haspopup="true">${esc(lab)} ▾</button><div class="dd">${
-    items.map(([t,d,chap])=>{ if(chap!==undefined) return `<a href="#" data-chap="${chap}">${esc(t)}${d?`<small>${esc(d)}</small>`:''}</a>`;
+    items.map(([t,d,chap])=>{ if(typeof chap==='string') return `<a href="${chap}">${esc(t)}${d?`<small>${esc(d)}</small>`:''}</a>`;
+      if(chap!==undefined) return `<a href="#" data-chap="${chap}">${esc(t)}${d?`<small>${esc(d)}</small>`:''}</a>`;
       const x=pageByTitle(t)||E.find(e=>e.title===t); return x?`<a href="#${x.id}">${esc(t)}${d?`<small>${esc(d)}</small>`:''}</a>`:''; }).join('')}</div></div>`).join('');
 }
 document.addEventListener('click',e=>{
@@ -492,10 +554,11 @@ function relatedBox(x){
 // use the form's "Get pre-filled link" with the text PAGE in the page-name question, and paste that link instead.
 const REPORT_FORM='https://docs.google.com/forms/d/e/1FAIpQLSd9xUzsu9LfVQ8MEvmf0uzIGTh-n3f2_pvBzmnbvNC8dqppIA/viewform';
 function reportLink(name){
-  if(!REPORT_FORM) return '';
+  const pr=`<a href="#" data-print>Print this page</a>`;
+  if(!REPORT_FORM) return `<p class="report">${pr}</p>`;
   const where=`${name} (${location.href.split('#')[0]}#${location.hash.slice(1)})`;
   const url=REPORT_FORM.includes('PAGE')?REPORT_FORM.replace('PAGE',encodeURIComponent(where)):REPORT_FORM;
-  return `<p class="report"><a href="${url}" target="_blank" rel="noopener">Report a problem with this page</a></p>`;
+  return `<p class="report">${pr} · <a href="${url}" target="_blank" rel="noopener">Report a problem with this page</a></p>`;
 }
 function prevNext(x){
   const ps=P.filter(y=>y.c===x.c); const i=ps.indexOf(x);
@@ -614,8 +677,97 @@ document.addEventListener('click',e=>{ const el=e.target.closest('span.gl');
   if(!e.target.closest('#tip')) hideTip(); });
 addEventListener('scroll',hideTip,true); addEventListener('hashchange',hideTip);
 
+// ---- technique compare table
+const CMP={sort:'rank',dir:1,sel:new Set(),only:false,q:'',applying:false,
+  cols:new Set(['rank','type','time','range','area','dur','save','cost','comp'])};
+const tfield=(t,...ks)=>{ for(const k of ks){ const v=t.fields&&t.fields[k]; if(v) return v; } return ''; };
+const firstNum=v=>{ const m=String(v).match(/-?\d+(\.\d+)?/); return m?+m[0]:null; };
+const CCOLS=[
+  ['rank','Rank',t=>`${t.rank??''}${t.cls?' · '+t.cls:''}`,t=>t.rank],
+  ['type','Type',t=>t.category+((t.sub||[]).length?' ('+t.sub.map(id=>subById[id]?subById[id].name.replace(/^Training: /,''):'').filter(Boolean).join(', ')+')':'')],
+  ['time','Time',t=>tfield(t,'Time')],
+  ['range','Range',t=>tfield(t,'Range')],
+  ['area','Target / area',t=>tfield(t,'Target','Targets','Target/Effect','Area','Effect')],
+  ['dur','Duration',t=>tfield(t,'Duration')],
+  ['save','Saving throw',t=>tfield(t,'Saving Throws','Saving Throw')],
+  ['cr','Chakra resistance',t=>tfield(t,'Chakra Resistance')],
+  ['cost','Chakra cost',t=>tfield(t,'Chakra Cost'),t=>firstNum(tfield(t,'Chakra Cost'))],
+  ['comp','Components',t=>tfield(t,'Components')],
+  ['perf','Perform',t=>tfield(t,'Perform requirements'),t=>firstNum(tfield(t,'Perform requirements'))],
+  ['learn','Learn DC',t=>tfield(t,'Learn DC'),t=>firstNum(tfield(t,'Learn DC'))],
+  ['tags','Tags',t=>(t.tags||[]).join(', ')]];
+function compareHash(){
+  const p=new URLSearchParams();
+  for(const k of ['cat','tag','sub']) if($('#'+k).value) p.set(k,$('#'+k).value);
+  if(+$('#rmin').value>0) p.set('rmin',$('#rmin').value);
+  if(+$('#rmax').value<RMAX) p.set('rmax',$('#rmax').value);
+  if($('#q').value.trim()) p.set('q',$('#q').value.trim());
+  const s=p.toString(); return 'compare'+(s?'/'+s:'');
+}
+function openCompare(h){
+  const p=new URLSearchParams(h.slice(8));
+  CMP.applying=true; CMP.q=''; CMP.only=false;
+  setTechFilters({cat:p.get('cat'),tag:p.get('tag'),sub:p.get('sub')});
+  if(p.get('rmin')) $('#rmin').value=p.get('rmin');
+  if(p.get('rmax')) $('#rmax').value=p.get('rmax');
+  if(p.get('q')) $('#q').value=p.get('q');
+  renderList(); CMP.applying=false;
+  showCompare(); $('#main').scrollTop=0;
+}
+function filterSummary(){
+  const parts=[];
+  if($('#cat').value) parts.push($('#cat').value);
+  for(const k of ['tag','sub']){ const v=$('#'+k).value; if(v&&subById[v]) parts.push(subById[v].name+(k==='sub'?' subtype':'')); }
+  const lo=+$('#rmin').value, hi=+$('#rmax').value; if(lo>0||hi<RMAX) parts.push(`ranks ${lo}–${hi}`);
+  if($('#q').value.trim()) parts.push(`matching “${$('#q').value.trim()}”`);
+  return parts.length?parts.join(' · '):'all techniques';
+}
+function showCompare(){
+  document.title='Compare techniques — Naruto d20 Wiki';
+  const base=T.filter(t=>techPass(t));
+  const keep=new Set(base); for(const id of [...CMP.sel]){ const r=byId[id]; if(!r||!keep.has(r.x)) CMP.sel.delete(id); }
+  const q=CMP.q.toLowerCase();
+  let rows=base.filter(t=>(!CMP.only||CMP.sel.has(t.id))&&(!q||(t.romaji+' '+t.english+' '+CCOLS.map(c=>c[2](t)).join(' ')).toLowerCase().includes(q)));
+  const col=CCOLS.find(c=>c[0]===CMP.sort);
+  const key=CMP.sort==='name'?(t=>t.romaji.toLowerCase()):col?(col[3]||(t=>col[2](t).toLowerCase())):(t=>t.rank);
+  rows.sort((a,b)=>{ const x=key(a),y=key(b); const ex=x===null||x==='', ey=y===null||y==='';
+    if(ex!==ey) return ex?1:-1; return ((x<y)?-1:(x>y)?1:0)*CMP.dir||(a.rank-b.rank)||a.romaji.localeCompare(b.romaji); });
+  const vis=CCOLS.filter(c=>CMP.cols.has(c[0]));
+  const ar=k=>CMP.sort===k?`<span class="ar">${CMP.dir>0?'▲':'▼'}</span>`:'';
+  const head=`<tr><th class="ck nos"><input type="checkbox" id="ckAll" aria-label="Select all shown" ${rows.length&&rows.every(t=>CMP.sel.has(t.id))?'checked':''}></th><th class="nm" data-s="name">Technique${ar('name')}</th>${vis.map(c=>`<th data-s="${c[0]}">${c[1]}${ar(c[0])}</th>`).join('')}</tr>`;
+  const body=rows.map(t=>`<tr${CMP.sel.has(t.id)?' class="sel"':''}><td class="ck"><input type="checkbox" data-ck="${t.id}" aria-label="Select ${esc(t.romaji)}" ${CMP.sel.has(t.id)?'checked':''}></td><td class="nm"><a class="x" href="#${t.id}">${esc(t.romaji)}</a>${t.english?`<small>${esc(t.english)}</small>`:''}</td>${vis.map(c=>`<td${c[0]==='rank'||c[0]==='cost'?' class="n"':''}>${esc(c[2](t))}</td>`).join('')}</tr>`).join('');
+  const had=document.activeElement&&document.activeElement.id==='cq';
+  $('#view').innerHTML=`<div class="cmp"><div class="crumb"><a href="#" data-chap="10">10. Techniques</a> · compare</div><h2>Compare techniques</h2>
+   <p class="sum">Showing <b>${rows.length}</b> of ${base.length}: ${esc(filterSummary())}. Change the type, tag, subtype or rank filters in the sidebar, click a column heading to sort, and tick techniques to compare just those.</p>
+   <div class="ctools"><input id="cq" type="search" placeholder="Filter these rows…" value="${esc(CMP.q)}">
+     <label><input type="checkbox" id="conly" ${CMP.only?'checked':''}> Show only ticked (${CMP.sel.size})</label>
+     ${CMP.sel.size?'<button id="cclr" type="button">Untick all</button>':''}
+     <button id="cside" type="button">Filters…</button><button type="button" data-print>Print table</button></div>
+   <div class="cols"><span>Columns:</span>${CCOLS.map(c=>`<button type="button" data-col="${c[0]}" class="${CMP.cols.has(c[0])?'on':''}">${c[1]}</button>`).join('')}</div>
+   <div class="tbl"><table>${head}${body||`<tr><td colspan="${vis.length+2}" class="empty">No techniques match. Loosen the filters in the sidebar.</td></tr>`}</table></div></div>`;
+  $('#view').classList.add('wide'); markNav({c:10});
+  if(had){ const i=$('#cq'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); }
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.cmp')) return;
+  const th=e.target.closest('th[data-s]'); if(th){ const k=th.dataset.s; CMP.dir=CMP.sort===k?-CMP.dir:1; CMP.sort=k; showCompare(); return; }
+  const cb=e.target.closest('[data-col]'); if(cb){ const k=cb.dataset.col; CMP.cols.has(k)?CMP.cols.delete(k):CMP.cols.add(k); showCompare(); return; }
+  if(e.target.id==='cclr'){ CMP.sel.clear(); CMP.only=false; showCompare(); return; }
+  if(e.target.id==='cside'){ $('#side').classList.add('open'); $('#chap').focus(); return; }
+});
+document.addEventListener('change',e=>{
+  if(!e.target.closest('.cmp')) return;
+  const ck=e.target.dataset.ck;
+  if(ck){ e.target.checked?CMP.sel.add(ck):CMP.sel.delete(ck); e.target.closest('tr').classList.toggle('sel',e.target.checked); const l=$('#conly'); if(l) l.parentNode.lastChild.textContent=` Show only ticked (${CMP.sel.size})`; if(CMP.only||!CMP.sel.size||CMP.sel.size===1) showCompare(); return; }
+  if(e.target.id==='ckAll'){ document.querySelectorAll('.cmp [data-ck]').forEach(x=>{ e.target.checked?CMP.sel.add(x.dataset.ck):CMP.sel.delete(x.dataset.ck); }); showCompare(); return; }
+  if(e.target.id==='conly'){ CMP.only=e.target.checked; showCompare(); }
+});
+document.addEventListener('input',e=>{ if(e.target.id==='cq'){ CMP.q=e.target.value; showCompare(); } });
+
 function route(){
   const h=location.hash.slice(1), r=byId[h];
+  CMP.open=false;
+  if(h==='compare'||h.startsWith('compare/')){ openCompare(h); CMP.open=true; $('#side').classList.remove('open'); return; }
   if(!r&&ALIAS[h]){ location.replace('#'+ALIAS[h]); return; }
   let anchored=false;
   $('#view').classList.remove('wide'); markNav(r&&(r.k==='t'||r.k==='s')?{c:10}:null);
@@ -632,6 +784,7 @@ function route(){
   document.querySelectorAll('#list a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur));
 }
 addEventListener('hashchange',route);
+document.addEventListener('click',e=>{ const p=e.target.closest('[data-print]'); if(p){ e.preventDefault(); hideTip(); window.print(); } });
 document.addEventListener('click',e=>{
   const ch=e.target.closest('[data-chap]');
   if(ch){ e.preventDefault(); $('#chap').value=ch.dataset.chap; $('#q').value=''; renderList(); $('#side').classList.add('open'); $('#list').scrollTop=0; return; }
