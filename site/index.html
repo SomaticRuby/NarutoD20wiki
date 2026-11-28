@@ -153,6 +153,18 @@ th{background:var(--chip);font-weight:600;white-space:nowrap}
 tr:last-child td{border-bottom:none}
 .caption{font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--muted);margin:18px 0 4px}
 .note{font-size:12.5px;color:var(--muted);margin:-10px 0 14px}
+.msrd{border:1px solid var(--line,#ccc);border-radius:8px;margin:0 0 16px;font-size:14px}
+.msrd>summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--accent);list-style-position:inside}
+.msrd .msrds{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
+.msrdb{padding:2px 14px 10px;border-top:1px solid var(--line,#ccc)}
+.msrd h5{font-size:13.5px;margin:12px 0 4px}
+.msrd p{margin:6px 0}
+.msrd .tw{overflow-x:auto;max-width:100%}
+.msrd{min-width:0;overflow-wrap:anywhere}
+.msrd table{border-collapse:collapse;font-size:13px;margin:8px 0}
+.msrd th,.msrd td{border:1px solid var(--line,#ccc);padding:3px 8px;text-align:left}
+.msrdf{font-size:12px;color:var(--muted);border-top:1px dashed var(--line,#ccc);padding-top:6px;margin-top:10px!important}
+.msrd-open{border:none}
 .asidebox{background:var(--aside);border-left:3px solid var(--accent);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:14px}
 .hl{animation:hl 2.2s ease-out}
 @keyframes hl{from{background:var(--accent-soft)}to{background:transparent}}
@@ -424,6 +436,7 @@ function showPage(x,anchor){
     else if(b.t==='caption') h+=`<div class="caption">${esc(b.text)}</div>`;
     else if(b.t==='note') h+=`<div class="note">${segsHTML(b.segs)}</div>`;
     else if(b.t==='aside') h+=`<div class="asidebox">${segsHTML(b.segs)}</div>`;
+    else if(b.t==='msrd') h+=msrdHTML(b);
     else if(b.t==='subtype') h+=subBlock(subById[b.sub]);
     else if(b.t==='index') h+=`<ul class="idx">${b.links.map(([t,hr])=>`<li><a class="x" href="${hr}">${esc(t)}</a></li>`).join('')}</ul>`;
   }
@@ -432,6 +445,16 @@ function showPage(x,anchor){
   $('#view').classList.add('wide'); markNav(x);
   if(anchor){ const el=document.getElementById(anchor); if(el){ el.scrollIntoView({block:'start'}); el.classList.add('hl'); return true; } }
   return false;
+}
+function mdInline(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:)]|$)/g,'$1<i>$2</i>'); }
+function msrdHTML(b){
+  const body=b.md.map(m=> m.h!==undefined?`<h5>${mdInline(m.h)}</h5>`
+    : m.p!==undefined?`<p>${mdInline(m.p)}</p>`
+    : m.ul?`<ul>${m.ul.map(x=>`<li>${mdInline(x)}</li>`).join('')}</ul>`
+    : m.tbl?`<div class="tw"><table>${m.tbl.map((r,i)=>`<tr>${r.map(c=>i?`<td>${mdInline(c)}</td>`:`<th>${mdInline(c)}</th>`).join('')}</tr>`).join('')}</table></div>`:'').join('');
+  if(b.open) return `<div class="msrd msrd-open">${body}</div>`;
+  return `<details class="msrd"><summary>Official d20 Modern rules text <span class="msrds">${esc(b.src)}</span></summary><div class="msrdb">${body}`+
+    `<p class="msrdf">The exact wording of the d20 Modern System Reference Document. Open Game Content, used under the <a class="x" href="#open-game-license">Open Game License</a>. Where Naruto d20 changes a rule, the change described above takes precedence.</p></div></details>`;
 }
 const LABEL=/^(Empower|Mastery|Expendable Components:|Material Focus:|Material Components?:?|XP Cost:|Special:|Note:|Focus:|Sustain:?)(\s+|$)/;
 function showTech(t){
@@ -483,13 +506,13 @@ function home(){
   document.title='Naruto d20 Wiki';
   const cards=ORDER.map(c=>`<button class="card" data-chap="${c}"><b>${c?c+'. ':''}${esc(CH[c])}</b><span>${c===10?T.filter(t=>!t.see).length+' techniques':E.filter(e=>e.c===c&&!e.sec).length+' pages'}</span></button>`).join('');
   $('#view').innerHTML=`<div class="home"><h2>Naruto d20 Wiki</h2>
-  <p>The whole <i>Naruto: d20</i> rulebook, ${E.filter(e=>!e.sec).length} pages and techniques across ${ORDER.length} chapters. New to the game? Start with <a class="x" href="#how-to-play">How to Play</a>, and keep the <a class="x" href="#glossary">Glossary</a> handy. Rest the pointer on a dotted or linked term for a quick definition. Search on the left, pick a chapter to browse it, and follow underlined names. Feats, skills, techniques, bloodlines, abilities, classes and characters link to where they're defined.</p>
+  <p>The whole <i>Naruto: d20</i> rulebook, ${E.filter(e=>!e.sec).length} pages and techniques across ${ORDER.length} chapters. New to the game? Start with <a class="x" href="#how-to-play">How to Play</a>, and keep the <a class="x" href="#glossary">Glossary</a> handy. Rest the pointer on a dotted or linked term for a quick definition. Search on the left, pick a chapter to browse it, and follow underlined names. Feats, skills, techniques, bloodlines, abilities, classes and characters link to where they're defined. Rules pages also carry the exact d20 Modern wording in boxes marked <b>Official d20 Modern rules text</b> (<a class="x" href="#open-game-license">Open Game Content</a>).</p>
   <div class="grid">${cards}</div>
   <button class="card" id="rnd" style="width:auto">🎲 <span>Random technique</span></button>
   <p class="foot">Naruto: d20 by Frankto Vinneti / Runik Editions, distributed free under the Open Gaming License. Naruto is the property of Masashi Kishimoto and Studio Pierrot. Text was extracted automatically from the PDF, so expect occasional formatting slips. Naruto d20 is built on the <i>d20 Modern Roleplaying Game</i> (Wizards of the Coast, 2002). The core rules this wiki includes (marked with a "d20 Modern p." page) are summaries in our own words, not the official text.</p></div>`;
 }
 const NAV=[
- ["Start Here",[["How to Play","The basics, for new players"],["Glossary","Plain definitions of game terms"],["Character Creation","Build a character step by step"],["Introduction","About Naruto d20"]]],
+ ["Start Here",[["How to Play","The basics, for new players"],["Glossary","Plain definitions of game terms"],["Character Creation","Build a character step by step"],["Introduction","About Naruto d20"],["Open Game License","Credits for the official d20 Modern text"]]],
  ["Rules",[["Basic Game Mechanics","What Naruto d20 changes"],["Chakra","The energy behind techniques"],["Combat","Rounds, actions and attacks"],["Combat Maneuvers and Modifiers","Grapple, trip, cover, flanking"],["Injury, Death and Healing"],["Conditions","Stunned, prone, dazzled and more"],["Hazards and the Environment"],["Strength Ranks and Speed Ranks"],["Variants","Optional rules"]]],
  ["Characters",[["Nonhuman Heroes","Races"],["Basic Classes","The six starting classes"],["Starting Occupations"],["Shinobi Clans and Occupations","Clans"],["Skills"],["Feats"],["Ninja Ranks"],["Advanced and Prestige Classes"],["Bloodlines and Templates"]]],
  ["Techniques",[["Techniques","Browse and filter every technique",10],["Compare techniques","Sortable table, side by side","#compare"],["How Techniques Work","Reading a technique entry: rank, time, range, saves"],["Technique Types and Subtypes","Ninjutsu, Genjutsu, Taijutsu, Fuinjutsu and more"],["Learning and Performing Techniques","Learn checks, training time, perform requirements"],["Elemental Chakra Nature","Fire, wind, lightning, earth, water"],["Summoning"]]],

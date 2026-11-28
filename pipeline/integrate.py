@@ -224,5 +224,14 @@ newp = [p for p in pages if p.get("core_page")]
 pages = [p for p in pages if not p.get("core_page")]
 i = pages.index(by_key[4]); pages[i:i] = newp[:1]
 i = pages.index(by_key[5]) + 1; pages[i:i] = newp[1:]
+import msrd
+new_page("Open Game License", None, [
+    para("Some text on this wiki is reproduced from the **d20 Modern System Reference Document (MSRD)**, published by Wizards of the Coast under the Open Game License. "
+         "That text appears only inside the boxes labelled **Official d20 Modern rules text**, and all of it is Open Game Content. "
+         "Everything else on this wiki (the summaries, Naruto d20's own rules, and the Naruto setting) is not Open Game Content; the Naruto setting and its names are the property of their owners."),
+    para("The MSRD text is taken from a Markdown copy of the document (github.com/esemwy/srd-d20modern-md), with obvious typing errors corrected. As the license requires, its full text follows."),
+    msrd.block(msrd.lines("legal"), "Legal Information", open_=True)], ch=0)
+_done, _unused, _missing = msrd.apply(pages, {n for n, *_ in C2.SKILLS})
+print("MSRD boxes:", sum(b["t"] == "msrd" for p in pages for b in p["blocks"]), "| map unused:", sorted(_unused), "| no MSRD text:", _missing)
 json.dump(pages, open(PATH, "w"), ensure_ascii=False)
 print("integrated: pages", len(pages), "| skills with core text:", len(placed), "| feats in table:", len(general))
