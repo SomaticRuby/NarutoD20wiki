@@ -121,7 +121,7 @@ INJ = [
    "A single, devastating blow can drop a character no matter how many hit points it has left. In Naruto d20, characters have no massive damage threshold; when an effect calls for a massive damage save, it is a Fortitude save (DC 15), and a character who fails drops to −1 hit points and is dying. Creatures immune to critical hits are immune to this."]),
  c4("Nonlethal Damage"),
  c4("Disabled"),
- with_body(c4("Dying and Stabilizing"), add=["In Naruto d20, a character who drops to −1 hit points and starts dying can immediately make a Fortitude save (DC 15) to stay conscious, though helpless."]),
+ c4("Dying and Stabilizing"),
  with_body(c4("Healing"), add=["Characters also recover chakra and encounter-based abilities by resting; see [[Chakra]] and short rests under [[Other Combat Rules]]. Medical ninjutsu and the [[Treat Injury (Wis) [New Use]|Treat Injury]] skill heal faster."]),
 ]
 
