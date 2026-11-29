@@ -262,5 +262,57 @@ for q in pages:
             out.append(r)
         x["rows"] = out
 
+# 11. Equipment chapter tables
+eq = lambda t: next(q for q in pages if q["title"] == t and q["chapter"] == 7)
+def tbl(q, pred):
+    return next(x for x in q["blocks"] if x["t"] == "table" and x["rows"] and pred([c if isinstance(c, str) else "" for c in x["rows"][0]["c"]]))
+# General Equipment: section name "Books and Reference" was glued into the first header cell
+x = tbl(eq("General Equipment"), lambda h: h[0].startswith("Object Books"))
+x["rows"][0]["c"] = ["Object", "Size", "Weight", "Purchase DC", "Restriction"]
+x["rows"].insert(1, row("Books and Reference", "", "", "", "", h=True))
+# Weapons by size: a stray first row held "Creature Size"
+x = tbl(eq("Weapons"), lambda h: h[5:7] == ["Creature", "Size"])
+del x["rows"][0]
+x["rows"][0]["c"][0] = "Example weapon (damage) by creature size"
+# Weapons: name and damage share the first column; section headings spread over cells
+x = tbl(eq("Weapons"), lambda h: h[:2] == ["Weapon Damage", "Critical"])
+DMG = re.compile(r"^(.*?)\s+((?:\d+d\d+|\d+)\*?(?:/\d+d\d+\*?)?|—|\*|Special|Varies)$")
+new = [row("Weapon", "Damage", "Critical", "Damage Type", "Range Increment", "Weight", "Size", "Purchase DC", "Restriction", h=True)]
+for r in x["rows"][1:]:
+    c = r["c"]
+    if r["h"] or not any(c[1:]):
+        new.append(row(" ".join(v for v in c if v), *[""] * 8, h=True)); continue
+    m = DMG.match(c[0])
+    name, dmg = (m.group(1), m.group(2)) if m else (c[0], "")
+    new.append(row(name, dmg, *c[1:]))
+x["rows"] = new
+# Explosives: Damage Type / Burst Radius / Reflex DC were merged into one column (book p. 155)
+x = tbl(eq("Explosives"), lambda h: h[0] == "Explosive")
+rows = pos_tables.extract([(155, 458, 612)], [175, 215, 252, 284, 320, 365, 402, 432, 476], group_x=93)
+x["rows"] = [row("Explosive", "Damage", "Damage Type", "Burst Radius", "Reflex DC", "Range Increment", "Weight", "Size", "Purchase DC", "Restriction", h=True)] \
+          + [row(c[0], *[""] * 9, h=True) if g else row(*c) for g, c in rows]
+# Armors: header words split across columns, section row split, wrapped armor name
+x = tbl(eq("Armors"), lambda h: h[:2] == ["Armor", "Type"])
+x["rows"][0]["c"] = ["Armor", "Type", "Armor Bonus", "Nonprof. Bonus", "Maximum Dex Bonus", "Armor Penalty", "Speed (30 feet)", "Weight", "Purchase DC", "Restriction"]
+out = []
+for r in x["rows"]:
+    c = r["c"]
+    if c[:2] == ["Enhancement", "Seals"] and not any(c[2:]):
+        out.append(row("Enhancement Seals", *[""] * 9, h=True)); continue
+    if out and not r["h"] and c[0] and c[0][0].islower() and not any(c[1:]):
+        out[-1]["c"][0] += " " + c[0]; continue
+    out.append(r)
+x["rows"] = out
+# Vehicles: "265 | (26)" speed and "+1 | (Lic)" restriction split into unlabeled columns
+for q in pages:
+    for x in q["blocks"]:
+        if x["t"] == "table" and x["rows"] and x["rows"][0]["c"][5:8] == ["Man", "", "Top Speed"]:
+            for r in x["rows"]:
+                c = r["c"]
+                if r["h"] and c[0] and not any(c[1:]):
+                    r["c"] = c[:13]; continue
+                r["c"] = c[:6] + [" ".join(v for v in c[6:8] if v)] + c[8:13] + [" ".join(v for v in c[13:15] if v)]
+            x["rows"][0]["c"] = x["rows"][0]["c"][:6] + ["Top Speed"] + x["rows"][0]["c"][7:12] + ["Restriction"]
+
 json.dump(pages, open(PATH, "w"), ensure_ascii=False)
 print("fixups applied")

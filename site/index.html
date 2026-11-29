@@ -290,6 +290,7 @@ td.rk{white-space:nowrap;color:var(--muted)}
   .crumb::after{content:" · Naruto d20 Wiki"}
 }
 .tbl td.wide,.tbl th.wide{min-width:13em}
+.tbl tr.sect th{text-align:left}
 </style>
 </head>
 <body>
@@ -486,7 +487,7 @@ function tableHTML(b){
   // columns of running text (e.g. "Special") get a minimum width so they don't wrap one word per line
   const ct=c=>typeof c==='string'?c:c.map(s=>s[1]).join(''), data=b.rows.filter(r=>!r.h), wide=new Set();
   if(data.length&&b.rows[0].c.length>3) for(let j=0;j<b.rows[0].c.length;j++){const v=data.map(r=>ct(r.c[j]||'')); if(v.reduce((a,x)=>a+x.length,0)/v.length>22) wide.add(j);}
-  return `<div class="tbl"><table>${b.rows.map(r=>`<tr>${r.c.map((c,j)=>{const w=wide.has(j)?' class="wide"':''; return r.h?`<th${w}>${segsHTML(c)}</th>`:`<td${w}>${segsHTML(c)}</td>`;}).join('')}</tr>`).join('')}</table></div>`;
+  return `<div class="tbl"><table>${b.rows.map((r,i)=>i>0&&r.c.length>1&&r.c.slice(1).every(c=>!ct(c))?`<tr class="sect"><th colspan="${r.c.length}">${segsHTML(r.c[0])}</th></tr>`:`<tr>${r.c.map((c,j)=>{const w=wide.has(j)?' class="wide"':''; return r.h?`<th${w}>${segsHTML(c)}</th>`:`<td${w}>${segsHTML(c)}</td>`;}).join('')}</tr>`).join('')}</table></div>`;
 }
 function showPage(x,anchor){
   document.title=`${x.t} — Naruto d20 Wiki`;
