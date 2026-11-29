@@ -291,6 +291,20 @@ td.rk{white-space:nowrap;color:var(--muted)}
 }
 .tbl td.wide,.tbl th.wide{min-width:13em}
 .tbl tr.sect th{text-align:left}
+.tbl.dense table{font-size:12.5px}
+.tbl.dense th,.tbl.dense td{padding:5px 6px}
+.tbl.dense th{white-space:normal;vertical-align:bottom}
+.tbl.dense tr.sect th{vertical-align:top}
+@media (min-width:1100px){
+  article.wide.xwide{max-width:1400px}
+  .pg.dtab{display:block}
+  .pg.dtab>.rel{position:static;max-height:none;overflow:visible;margin-top:28px}
+}
+@media (max-width:1280px){
+  .tbl.dense table{font-size:12px}
+  .tbl.dense th,.tbl.dense td{padding:4px 4px}
+  article.wide.xwide{padding-left:16px;padding-right:16px}
+}
 </style>
 </head>
 <body>
@@ -486,8 +500,9 @@ function para(b){
 function tableHTML(b){
   // columns of running text (e.g. "Special") get a minimum width so they don't wrap one word per line
   const ct=c=>typeof c==='string'?c:c.map(s=>s[1]).join(''), data=b.rows.filter(r=>!r.h), wide=new Set();
-  if(data.length&&b.rows[0].c.length>3) for(let j=0;j<b.rows[0].c.length;j++){const v=data.map(r=>ct(r.c[j]||'')); if(v.reduce((a,x)=>a+x.length,0)/v.length>22) wide.add(j);}
-  return `<div class="tbl"><table>${b.rows.map((r,i)=>i>0&&r.c.length>1&&r.c.slice(1).every(c=>!ct(c))?`<tr class="sect"><th colspan="${r.c.length}">${segsHTML(r.c[0])}</th></tr>`:`<tr>${r.c.map((c,j)=>{const w=wide.has(j)?' class="wide"':''; return r.h?`<th${w}>${segsHTML(c)}</th>`:`<td${w}>${segsHTML(c)}</td>`;}).join('')}</tr>`).join('')}</table></div>`;
+  if(data.length&&b.rows[0].c.length>3&&b.rows[0].c.length<6) for(let j=0;j<b.rows[0].c.length;j++){const v=data.map(r=>ct(r.c[j]||'')); if(v.reduce((a,x)=>a+x.length,0)/v.length>22) wide.add(j);}
+  const dense=b.rows[0].c.length>=6;
+  return `<div class="tbl${dense?' dense':''}"><table>${b.rows.map((r,i)=>i>0&&r.c.length>1&&r.c.slice(1).every(c=>!ct(c))?`<tr class="sect"><th colspan="${r.c.length}">${segsHTML(r.c[0])}</th></tr>`:`<tr>${r.c.map((c,j)=>{const w=wide.has(j)?' class="wide"':''; return r.h?`<th${w}>${segsHTML(c)}</th>`:`<td${w}>${segsHTML(c)}</td>`;}).join('')}</tr>`).join('')}</table></div>`;
 }
 function showPage(x,anchor){
   document.title=`${x.t} — Naruto d20 Wiki`;
@@ -510,7 +525,9 @@ function showPage(x,anchor){
     else if(b.t==='index') h+=`<ul class="idx">${b.links.map(([t,hr])=>`<li><a class="x" href="${hr}">${esc(t)}</a></li>`).join('')}</ul>`;
   }
   MARK=null;
-  $('#view').innerHTML=`<div class="pg"><div class="body">${h}${prevNext(x)}${reportLink(NU(x.t))}</div>${relatedBox(x)}</div>`;
+  const xw=x.b.some(b=>b.t==='table'&&b.rows[0].c.length>=7);
+  $('#view').classList.toggle('xwide',xw);
+  $('#view').innerHTML=`<div class="pg${xw?' dtab':''}"><div class="body">${h}${prevNext(x)}${reportLink(NU(x.t))}</div>${relatedBox(x)}</div>`;
   $('#view').classList.add('wide'); markNav(x);
   if(anchor){ const el=document.getElementById(anchor); if(el){ el.scrollIntoView({block:'start'}); el.classList.add('hl'); return true; } }
   return false;
@@ -1153,11 +1170,11 @@ async function routeCharacters(h){
 function route(){
   const h=location.hash.slice(1), r=byId[h];
   CMP.open=false;
-  if(h==='characters'||/^(sheet|party)\//.test(h)||h.startsWith('c=')){ $('#view').classList.remove('wide'); markNav(null); routeCharacters(h); $('#main').scrollTop=0; $('#side').classList.remove('open'); return; }
+  if(h==='characters'||/^(sheet|party)\//.test(h)||h.startsWith('c=')){ $('#view').classList.remove('wide','xwide'); markNav(null); routeCharacters(h); $('#main').scrollTop=0; $('#side').classList.remove('open'); return; }
   if(h==='compare'||h.startsWith('compare/')){ openCompare(h); CMP.open=true; $('#side').classList.remove('open'); return; }
   if(!r&&ALIAS[h]){ location.replace('#'+ALIAS[h]); return; }
   let anchored=false;
-  $('#view').classList.remove('wide'); markNav(r&&(r.k==='t'||r.k==='s')?{c:10}:null);
+  $('#view').classList.remove('wide','xwide'); markNav(r&&(r.k==='t'||r.k==='s')?{c:10}:null);
   if(r&&r.k==='g') anchored=showGlossary(r.g);
   else if(!r) home();
   else if(r.k==='t') showTech(r.x);
