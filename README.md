@@ -20,6 +20,13 @@ Core d20 Modern rules text is Open Game Content under the Open Game License v1.0
 `#characters` on the site. `pipeline/builder_data.py` writes `site/builder.json` (class tables, class skills, skills, feats, occupations, races) after `export_site.py`.
 The builder's code lives in `pipeline/builder_ui.js` and `pipeline/builder_ui.css`; `pipeline/inject_builder.py` copies them into `site/index.html` between the BUILDER markers.
 
+## Race and statblock layouts
+
+Race entries and statblocks are drawn from the normal page text when a page is shown (`pipeline/blocks_ui.js` and `blocks_ui.css`, injected by `inject_npc.py`). The page data is not changed.
+
+- A run of "Label: text" paragraphs that describes a race (size, ability modifiers, speed and so on) becomes a trait card: quick-fact tiles, colour-coded ability modifiers, a two-column list of traits and a language strip. A page with three or more races gets a comparison table at the top.
+- A statblock in either book format becomes a statblock card with Defense, Offense, Statistics, Gear and Ecology sections. Each card has an "Open in the NPC builder" button.
+
 ## NPC builder
 
 `#npcs` on the site (World & GM menu). It makes statblocks for classed NPCs and creatures (creature types, minion/elite/boss/solo roles), saved in the browser and exported as text, Discord-formatted text or printed cards. Code: `pipeline/npc_ui.js` and `pipeline/npc_ui.css`, copied into `site/index.html` by `pipeline/inject_npc.py` (run after `inject_builder.py`). It reuses `builder.json`.
