@@ -6,7 +6,7 @@ raw = open(src, encoding="utf-8", errors="ignore").read()
 
 # Clean page artifacts: form feeds, bare page numbers.
 cut = raw.find("\nTechniques Index")
-if cut > 0:
+if cut > 0 and src.endswith("ch10.txt"):   # core book: the technique list ends at its index
     raw = raw[:cut]
 # source typos (missing closing parentheses) that break block detection
 for a, b in [("7 ranks (DC 20;", "7 ranks (DC 20);"), ("full-round action (see text;", "full-round action (see text);")]:

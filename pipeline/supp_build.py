@@ -17,6 +17,7 @@ BOOKS = [  # (file, short name, {section title prefix: wiki chapter})  -- None =
     ("Relics_Repository", "Relics Repository", {"": 16}),
     ("Conjurers_Codex_Limited_Edition", "Conjurer's Codex", {"NEW FEATS": 6, "ARTIFACTS": 16, "SUMMONER": 10, "NEW BLOOD": 13, "SPECIAL": 13}),
     ("Conjurers_Codex_-_Demon_Clown", "Conjurer's Codex: Demon Clown", {"": 13}),
+    ("GMs_Helper", "GM's Helper", {"FOREWORD": None, "NEW TECHNIQUES": 10, "VARIANT": 10, "ARTIFACTS": 16, "OPTIONAL": 17}),
     ("Creatures_Compendium", "Creatures Compendium", {"FOREWORD": None, "CREATURE BASICS": 12, "CREATURE TYPES": 12, "NEW CREATURES": 12,
                                                      "CREATURE TEMPLATES": 11, "EPIC": 15, "MONSTROUS": 2, "ITEMS": 16, "NPC": 12,
                                                      "SUMMONING": 13, "MONSTERS BY CR": 12}),

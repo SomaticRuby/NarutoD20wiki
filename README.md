@@ -24,7 +24,7 @@ Characters are saved in the browser (localStorage). They are shared as links or 
 ## Supplements
 
 The wiki also includes ten free Naruto d20 supplements (Portfolio of Prestige I, III, IV; Way of the Master; Sage's Handbook;
-Playwright's Primer; Relics Repository; Conjurer's Codex Limited Edition and Demon Clown; Creatures Compendium).
+Playwright's Primer; Relics Repository; Conjurer's Codex Limited Edition and Demon Clown; Creatures Compendium; Gamemaster's Helper Volume I).
 Pipeline: `ex_supp.py` (extract) → `supp_build.py` (build.py in supplement mode) → `supp_post.py` (sorting, table repairs,
 book overview pages) → `supp_tech.py` (techniques) → `supp_insert.py` (after integrate.py, before linker.py).
 Each page and technique carries its source book; the sidebar has a book filter.

@@ -8,7 +8,7 @@ FULL = {"Portfolio of Prestige I": "Portfolio of Prestige — Volume I", "Portfo
         "Portfolio of Prestige IV": "Portfolio of Prestige — Volume IV", "Way of the Master": "Way of the Master",
         "Sage's Handbook": "Sage's Handbook", "Playwright's Primer": "Playwright's Primer", "Relics Repository": "Relics Repository",
         "Conjurer's Codex": "Conjurer's Codex (Limited Edition)", "Conjurer's Codex: Demon Clown": "Conjurer's Codex: Demon Clown",
-        "Creatures Compendium": "Creatures Compendium"}
+        "Creatures Compendium": "Creatures Compendium", "GM's Helper": "Gamemaster's Helper — Volume I"}
 SOURCEBOOK_CH = 19
 txt = lambda b: "".join(s[1] for s in b["segs"]) if b["t"] == "p" else b.get("text", "")
 size = lambda p: sum(len(json.dumps(b)) for b in p["blocks"])
@@ -18,7 +18,7 @@ def first_ps(p, n=3):
     return [txt(b) for b in p["blocks"] if b["t"] == "p"][:n]
 
 def tidy_title(t):
-    t = re.sub(r"^SUBSECTION [IVX]+:\s*", "", t)
+    t = re.sub(r"^SUBSECTION [IVX]+(?:[–-][A-Z])?:\s*", "", t)
     if t.isupper():
         small = {"and", "of", "the", "a", "an", "to", "in", "for", "on", "by"}
         t = " ".join(w.capitalize() if i == 0 or w.lower() not in small else w.lower() for i, w in enumerate(t.lower().split()))
@@ -33,7 +33,7 @@ for p in P:
     p["title"] = tidy_title(p["title"])
     prev = out[-1] if out else None
     fp = first_ps(p)
-    if fp and TECH.match(fp[0]) and p["chapter"] in (10, 16) and "(" in p["title"] + "".join(fp[:1]):
+    if fp and TECH.match(fp[0]) and p["chapter"] in (10, 16) and ("(" in p["title"] + "".join(fp[:1]) or any(s.startswith("Rank:") for s in fp[1:3])):
         techs_dropped.append(p["title"]); continue                      # technique entry -> tech.json
     if prev and prev["src"] == p["src"] and (p["title"] == "Combat" or re.match(r"Rank \d+ Techniques:?$", p["title"])):
         fold(prev, p); continue
@@ -70,10 +70,17 @@ def group(src, new_title, first, last, chapter=None, keep_first_title=True):
     host = {**{k: v for k, v in out[i].items() if k not in ("blocks", "kind")}, "title": new_title, "level": "h1", "blocks": []}
     if chapter: host["chapter"] = chapter
     for p in out[i:j + 1]:
-        fold(host, p, 2)
+        if p is out[i] and p["title"] == new_title: host["blocks"].extend(p["blocks"])
+        else: fold(host, p, 2)
     out[i:j + 1] = [host]
 group("Portfolio of Prestige III", "Tinkerer's Secrets: Gadgets", "Name", "Ultimate Gadgets")
 group("Creatures Compendium", "New Uses for Skills (Creatures Compendium)", "Knowledge", "Languages and Language Groups")
+group("GM's Helper", "Collaboration Techniques", "Collaboration Techniques", "Collaboration: Summoning")
+group("GM's Helper", "Quick-Time Events", "Quick-Time Events", "Example Scripted Quick-Time Event")
+_idx = [p for p in out if p["src"] == "GM's Helper" and p["title"] == "Techniques Index"]
+if len(_idx) == 2: _idx[0]["title"], _idx[1]["title"] = "New Techniques Index (GM's Helper)", "Variant Techniques Index (GM's Helper)"
+for p in out:
+    if p["title"] == "Altenative Shinobi Drugs": p["title"] = "Alternative Shinobi Drugs"
 for p in out:
     if p["src"] == "Portfolio of Prestige III" and p["title"].startswith("Golem"): p["chapter"] = 13
     if p["src"] == "Sage's Handbook" and p["title"] == "Basics": p["title"] = "Senjutsu (Sage Arts)"
@@ -140,7 +147,7 @@ for p in out:   # "Bonus" | "Feat" header printed on two baselines: one column
 FILES = {"Portfolio of Prestige I": "Portfolio_of_Prestige_Volume_I", "Portfolio of Prestige III": "Portfolio_of_Prestige_Volume_III",
          "Portfolio of Prestige IV": "Portfolio_of_Prestige_Volume_IV", "Way of the Master": "Way_of_the_Master", "Sage's Handbook": "Sages_Handbook",
          "Playwright's Primer": "Playwrights_Primer", "Relics Repository": "Relics_Repository", "Conjurer's Codex": "Conjurers_Codex_Limited_Edition",
-         "Conjurer's Codex: Demon Clown": "Conjurers_Codex_-_Demon_Clown", "Creatures Compendium": "Creatures_Compendium"}
+         "Conjurer's Codex: Demon Clown": "Conjurers_Codex_-_Demon_Clown", "Creatures Compendium": "Creatures_Compendium", "GM's Helper": "GMs_Helper"}
 TIER = r"(?:Minor|Lesser|Least|Superior|Greater|Epic|Advanced|Legendary)"
 _tier = re.compile(TIER + r" \(Lv \d+\)")
 runs_by, used_by, n_seal = {}, collections.Counter(), 0
@@ -167,6 +174,27 @@ for p in out:
         p["blocks"][k] = {"t": "p", "segs": [["", " · ".join(m[0] for m in sorted(items, key=lambda m: int(m[1])))]]}
         n_seal += 1
 print("seal tier lines rebuilt:", n_seal)
+# GM's Helper table repairs
+def _gm_tables(title):
+    p = next((p for p in out if p["src"] == "GM's Helper" and p["title"] == title), None)
+    return [b for b in p["blocks"] if b["t"] == "table"] if p else []
+for b in _gm_tables("Alternative Shinobi Drugs"):
+    r = b["rows"]
+    if len(r[0]["c"]) == 4 and r[0]["c"][0] == "D%":   # two d% tables printed side by side
+        b["rows"] = [{"h": True, "c": ["D%", "Drawback¹"]}] + [{"h": False, "c": x["c"][:2]} for x in r[1:]] + [{"h": False, "c": x["c"][2:]} for x in r[1:]]
+    else:                                              # a group name wrapped onto two cells
+        for x in r:
+            if x["c"][1] == "Drug" and not any(x["c"][2:]): x["c"][:2] = [x["c"][0] + " Drug", ""]
+for b in _gm_tables("Reality Manipulation"):           # rows that wrap onto the next line
+    rows = []
+    for x in b["rows"]:
+        c = x["c"]
+        if rows and not x["h"] and c[0][:1].islower() and not any(c[1:]):
+            rows[-1]["c"][0] += " " + c[0]
+        else: rows.append(x)
+    b["rows"] = rows
+    for x in rows: x["c"] = [s.replace("mintues", "minutes") for s in x["c"]]
+
 # Wild Technician surge table: two d20 tables printed side by side (wild_surge.py)
 import wild_surge
 wt = next(p for p in out if p["title"] == "Wild Technician")
@@ -241,7 +269,7 @@ for p in final:
                     b["toc"] = p["title"]; b["segs"][1][1] = p["title"]
 TFILE = {"Portfolio of Prestige I": "Portfolio_of_Prestige_Volume_I", "Portfolio of Prestige III": "Portfolio_of_Prestige_Volume_III",
          "Portfolio of Prestige IV": "Portfolio_of_Prestige_Volume_IV", "Way of the Master": "Way_of_the_Master", "Sage's Handbook": "Sages_Handbook",
-         "Playwright's Primer": "Playwrights_Primer", "Relics Repository": "Relics_Repository", "Conjurer's Codex": "Conjurers_Codex_Limited_Edition"}
+         "Playwright's Primer": "Playwrights_Primer", "Relics Repository": "Relics_Repository", "Conjurer's Codex": "Conjurers_Codex_Limited_Edition", "GM's Helper": "GMs_Helper"}
 for src, bk in books.items():
     if src in TFILE:
         ts = json.load(open(f"{W}/supp/tech_{TFILE[src]}.json"))

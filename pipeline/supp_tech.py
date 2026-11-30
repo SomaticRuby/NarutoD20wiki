@@ -4,7 +4,7 @@ W = "/home/claude/work"
 BOOKS = [("Portfolio_of_Prestige_Volume_I", "Portfolio of Prestige I"), ("Portfolio_of_Prestige_Volume_III", "Portfolio of Prestige III"),
          ("Portfolio_of_Prestige_Volume_IV", "Portfolio of Prestige IV"), ("Way_of_the_Master", "Way of the Master"),
          ("Sages_Handbook", "Sage's Handbook"), ("Playwrights_Primer", "Playwright's Primer"), ("Relics_Repository", "Relics Repository"),
-         ("Conjurers_Codex_Limited_Edition", "Conjurer's Codex")]
+         ("Conjurers_Codex_Limited_Edition", "Conjurer's Codex"), ("GMs_Helper", "GM's Helper")]
 core = json.load(open(f"{W}/tech_core.json"))
 names = {t["name"] for t in core}
 out = list(core)
