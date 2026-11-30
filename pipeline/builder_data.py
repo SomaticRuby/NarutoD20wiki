@@ -153,6 +153,64 @@ for o in occupations:
         m = re.match(r"^(Prerequisites?|Skills|Bonus Feats?|Reputation Bonus|Wealth Bonus Increase|Allegiance|Special)\s*:\s*(.*)", x)
         if m: o.setdefault("f", []).append([m.group(1), short(m.group(2), 220)])
     o["src"] = (p.get("src") if p else None) or "Core rulebook"
+# ---- class talents (basic classes) and class abilities by level (all classes)
+def split_top(t):
+    out, d, cur = [], 0, ""
+    for ch in t:
+        if ch == "(": d += 1
+        if ch == ")": d -= 1
+        if ch == "," and d == 0: out.append(cur); cur = ""
+        else: cur += ch
+    return out + [cur]
+def fnorm(x):
+    x = re.sub(r"\s*\((Ex|Su|Sp)\)", "", x)
+    x = re.sub(r"\s*([+−–-]\d.*|\d+/(day|encounter).*|\d+d\d+.*|\b\d+$|\bX$)", "", x.strip())
+    return x.strip().lower()
+for c in classes:
+    p = BYID.get(c["id"])
+    if not p or "t" not in c: continue
+    bl = p["b"]
+    # anchors on the class page for its abilities
+    anchors = {}
+    for i, b in enumerate(bl):
+        if not b.get("id"): continue
+        if b["t"] == "h":
+            nxt = next((TX(x) for x in bl[i + 1:i + 3] if x["t"] == "p"), "")
+            anchors.setdefault(fnorm(b["text"]), ["#" + b["id"], short(nxt, 200)])
+        elif b["t"] == "p":
+            m = re.match(r"^([A-Z][\w' /()–-]{2,50}?):\s*(.*)", TX(b))
+            if m and not m.group(1).startswith("Prerequisite"): anchors.setdefault(fnorm(m.group(1)), ["#" + b["id"], short(m.group(2), 200)])
+    feats_by_lv = []
+    for lv, row in enumerate(c["t"], 1):
+        for f in [x.strip() for x in split_top(str(row[6] or "")) if x.strip() and x.strip() not in ("—", "-")]:
+            if re.match(r"^(talent|bonus feat)$", f, re.I): continue
+            k = fnorm(f); k2 = re.sub(r"\s*\(.*\)$", "", k).strip()
+            a2 = anchors.get(k) or anchors.get(k2) or anchors.get(k2 + "s") or anchors.get(k2.rstrip("s")) \
+                 or next((v for kk, v in anchors.items() if len(k2) > 5 and (kk.startswith(k2) or k2.startswith(kk) and len(kk) > 5)), None)
+            feats_by_lv.append([lv, f] + (a2 or []))
+    if feats_by_lv: c["ab"] = feats_by_lv
+    # talent trees
+    start = next((i for i, b in enumerate(bl) if b.get("id") == c["id"] + "--talents"), None)
+    if start is None: continue
+    tal, tree = [], None
+    for b in bl[start + 1:]:
+        t = TX(b)
+        if b["t"] == "h":
+            if "Talent Tree" in b["text"]: tree = b["text"].replace(" Talent Tree", ""); continue
+            break
+        if b["t"] != "p" or not tree: continue
+        m = re.match(r"^(Prerequisites?):\s*(.*)", t)
+        if m and tal: tal[-1]["pre"] = m.group(2).strip().rstrip("."); continue
+        m = re.match(r"^([A-Z][\w' /–-]{2,40}?):\s*(.*)", t)
+        if m and m.group(1) != "Optional Rule" and b.get("id"):
+            body = m.group(2); pre = ""
+            mi = re.search(r"\s*Prerequisites?:\s*(.*)$", body)
+            if mi: pre = mi.group(1).strip().rstrip("."); body = body[:mi.start()]
+            tal.append({"n": m.group(1), "tr": tree, "s": short(body, 240), "pre": pre, "h": "#" + b["id"]})
+        elif tal and tal[-1]["tr"] == tree and not m:
+            pass                                             # continuation text stays in the full rules
+    if tal: c["tal"] = tal
+
 # ---- occupations: what the builder applies (class-skill choices, bonus feat, wealth and reputation)
 SKN = sorted(skill_names, key=len, reverse=True)
 def split_top(t):

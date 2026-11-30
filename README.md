@@ -55,3 +55,9 @@ Each page and technique carries its source book; the sidebar has a book filter.
 
 ## Race, occupation and the checklist
 `builder_data.py` parses each race (ability modifiers, size, speed, natural armor, racial skill bonuses, bonus feats, level adjustment, other traits) and each occupation (age, class-skill choices, bonus feat choices, Wealth and Reputation increases, Ninja Technician's pre-selected skills and feat). The Samurai occupation, printed inside Ninja Technician's section, is added as its own entry. The sheet applies them: racial ability adjustments in their own column, size and natural armor in Defense and attacks, ±4 Hide for size, racial skill bonuses, chosen occupation class skills (+1 if already a class skill), Reputation, and race/occupation bonus feats (which don't count against the feat allowance). The checklist at the top of an editable sheet lists what's left: race, occupation and their choices, feats against the allowance (1 + 1 per 3 levels + class bonus feats from the class tables), talents, skill points, rank limits, unmet feat prerequisites, hit points, technique rank above level, ability increases, and level adjustment.
+
+### Talents and class abilities
+- Each basic class on the character sheet has a talent section that shows how many talents you have chosen out of how many your level allows. Its "Choose a talent…" button opens a browser grouped by talent tree, with ✓/✗ prerequisite checks.
+- Talents that change numbers are added to the sheet automatically: the Taijutsu, Ninjutsu, Chakra Control and Genjutsu trees, Endurance, Healing Knack, Skill Emphasis and Savant. The rest go in the "add these yourself" list.
+- Every class lists its abilities up to your current level, with links to their rules. Data comes from `builder_data.py` (`tal` and `ab` on each class).
+- The checklist flags talents you still need to choose, unmet prerequisites, and duplicate talents.

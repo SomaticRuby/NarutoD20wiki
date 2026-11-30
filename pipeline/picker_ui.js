@@ -59,7 +59,7 @@ function openPicker(o){ // {title, items, ctx?, have?:Set(keys), onPick(item), n
     <div class="pkhead"><b>${esc(o.title)}</b><button class="cmini" id="pkX" aria-label="Close">✕</button></div>
     ${o.note?`<p class="muted small pknote">${o.note}</p>`:''}
     <div class="pkbar"><input id="pkQ" type="search" placeholder="Search names and descriptions…" autocomplete="off">
-      ${o.ctx?`<label class="pkok"><input type="checkbox" id="pkOk"> Only ones I qualify for</label>`:''}
+      ${o.ctx||o.check?`<label class="pkok"><input type="checkbox" id="pkOk"> Only ones I qualify for</label>`:''}
       ${o.ranks?`<label class="pkok">Max rank <select id="pkRk"><option value="0">any</option>${[1,2,3,4,5,6,7,8,9,10].map(r=>`<option>${r}</option>`).join('')}</select></label>`:''}</div>
     <div class="pkchips"><button class="pkchip on" data-cat="">All <small>${o.items.length}</small></button>${cats.map(c=>`<button class="pkchip" data-cat="${esc(c)}">${esc(c)} <small>${cnt(c)}</small></button>`).join('')}</div>
     <div class="pklist" id="pkList"></div></div>`;
@@ -72,7 +72,7 @@ function openPicker(o){ // {title, items, ctx?, have?:Set(keys), onPick(item), n
     if(t.classList.contains('pkback')||t.id==='pkX') return closePicker();
     const ch=t.closest('.pkchip'); if(ch){ PK.cat=ch.dataset.cat; box.querySelectorAll('.pkchip').forEach(x=>x.classList.toggle('on',x===ch)); PK.lim=60; return pkDraw(); }
     const ad=t.closest('[data-pkadd]'); if(ad){ const it=PK.vis[+ad.dataset.pkadd]; o.onPick(it); if(o.have) o.have.add(it.key);
-      if(o.ctx) o.ctx=o.refresh?o.refresh():o.ctx; ad.textContent='Added ✓'; ad.disabled=true; return; }
+      if(o.ctx) o.ctx=o.refresh?o.refresh():o.ctx; ad.textContent='Added ✓'; ad.disabled=true; if(o.check&&PK.o===o&&document.getElementById('pkBox').innerHTML) pkDraw(); return; }
     const dt=t.closest('[data-pkmore]'); if(dt){ const i=+dt.dataset.pkmore; const card=dt.closest('.pkcard'); const d=card.querySelector('.pkfull');
       if(d.innerHTML){ d.innerHTML=''; dt.textContent='Full rules ▾'; } else { const it=PK.vis[i]; d.innerHTML=(it.tech?techFullHTML(it.tech):blocksHTML(sectionOf(it.h)))||'<p class="muted">No further text.</p>'; dt.textContent='Hide rules ▴'; } return; }
     if(t.id==='pkMore'){ PK.lim+=80; return pkDraw(); }
@@ -87,7 +87,7 @@ function pkDraw(){ const o=PK.o, words=PK.q.split(/\s+/).filter(Boolean);
   if(words.length){ v=v.map(i=>{ const nm=(i.n+' '+(i.sub||'')).toLowerCase(), all=(nm+' '+(i.s||'')+' '+(i.pre||'')+' '+(i.cats||[]).join(' ')+' '+(i.line||'')).toLowerCase();
       if(!words.every(w=>all.includes(w))) return null; return [words.every(w=>nm.includes(w))?(nm.startsWith(words[0])?0:1):2,i]; }).filter(Boolean)
       .sort((a,b)=>a[0]-b[0]||a[1].n.length-b[1].n.length||a[1].n.localeCompare(b[1].n)).map(x=>x[1]); }
-  const chk=i=>o.ctx?preCheck(i.pre,o.ctx):[];
+  const chk=i=>o.check?o.check(i):o.ctx?preCheck(i.pre,o.ctx):[];
   if(PK.ok) v=v.filter(i=>chk(i).every(c=>c.ok!==false));
   PK.vis=v.slice(0,PK.lim);
   const card=(i,k)=>{ const cs=chk(i), have=o.have&&o.have.has(i.key), bad=cs.some(c=>c.ok===false);
@@ -126,6 +126,14 @@ function pickOne(kind,target){ const isC=target==='char', obj=isC?SH.c:NP.n;
     onPick:i=>{ obj[kind==='race'?'race':'occupation']=i.n; closePicker(); }, onClose:()=>{ if(isC){ drawSheet(); persist(); } else { npcDraw(); npcPersist(); } }});
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pick]'); if(!b) return; e.preventDefault();
-  const [k,t]=b.dataset.pick.split(':'); if(k==='feat') pickFeat(t); else if(k==='tech') pickTech(t); else pickOne(k,t); });
+  const [k,t]=b.dataset.pick.split(':'); if(k==='talent') pickTalent(t); else if(k==='feat') pickFeat(t); else if(k==='tech') pickTech(t); else pickOne(k,t); });
+function pickTalent(cid){ const c=SH.c, cl=BD.cls[cid]; if(!cl||!cl.tal) return;
+  const mine=()=>c.tal.filter(t=>t.c===cid).map(t=>cl.tal.find(x=>x.n===t.n)).filter(Boolean);
+  const k=c.classes.find(x=>x.c===cid)||{c:cid,lv:0}, allow=talentsAllowed(k);
+  openPicker({title:`${cl.n} talents`, items:cl.tal.map(t=>({n:t.n,key:t.n,s:t.s,pre:t.pre,cats:[t.tr+' tree'],h:t.h})), have:new Set(c.tal.filter(t=>t.c===cid).map(t=>t.n)),
+    check:i=>talCheck(cl,i.pre,mine()),
+    note:'Talents come in trees. Most trees must be taken in order: the ✓ and ✗ show whether you have the talents each one needs. Talents that change numbers on your sheet are added for you.',
+    onPick:i=>{ if(c.tal.some(t=>t.c===cid&&t.n===i.n)) return; c.tal.push({c:cid,n:i.n}); if(c.tal.filter(t=>t.c===cid).length>=allow) closePicker(); }, onClose:()=>{ drawSheet(); persist(); }});
+}
 // one-line summary of a chosen feat, occupation or race (for the sheets)
 function featSum(f){ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; return m&&m.s?`<small class="fsum">${esc(m.s)}</small>`:''; }

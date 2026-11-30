@@ -69,3 +69,7 @@ output.fxb:empty{display:none}
 .ck-ok{color:#1d5e27;margin:0}
 .flist li.bonusf .pkcat{font-size:10px}
 @media print{.ckbox{display:none}}
+.talbox{margin:8px 0 12px}.talbox h5{margin:4px 0}
+.tlist{list-style:none;padding:0;margin:4px 0 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 16px}
+.tlist li{line-height:1.3}.tlist select{width:auto;display:inline-block;font-size:12px;padding:1px 4px}
+.lvtag{display:inline-block;font-size:11px;background:var(--chip);border-radius:4px;padding:0 5px;color:var(--muted);margin-right:2px}

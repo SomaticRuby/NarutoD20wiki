@@ -16,14 +16,14 @@ function blankChar(){
     hp:{max:'',cur:''},chakra:{cur:'',misc:0,res:'',resMisc:0},def:{equip:0,misc1:0,misc2:0},size:0,initMisc:0,speed:30,
     saves:{fort:0,ref:0,will:0},atk:{melee:0,ranged:0},repMisc:0,ap:'',wealth:'',
     weapons:[{},{},{}],armor:{},skills:[],feats:[],special:'',talents:'',techs:[],gear:[],load:'',allegiances:'',languages:'',notes:'',
-    learnMisc:{},dcMisc:{},fail:{mob:'',conc:'',seals:''},occ:{n:'',sk:[],feat:''},rf:{n:'',feat:''}};
+    learnMisc:{},dcMisc:{},fail:{mob:'',conc:'',seals:''},occ:{n:'',sk:[],feat:''},rf:{n:'',feat:''},tal:[]};
 }
 function normChar(c){
   const b=blankChar(); c=Object.assign(b,c||{});
   for(const a of ABL) c.abil[a]=Object.assign({s:10,t:''},c.abil[a]||{});
   for(const k of ['hp','chakra','def','saves','atk','armor','learnMisc','dcMisc','fail','occ','rf']) c[k]=Object.assign({},b[k],c[k]||{});
   if(!Array.isArray(c.occ.sk)) c.occ.sk=[];
-  for(const k of ['weapons','classes','skills','feats','techs','gear']) if(!Array.isArray(c[k])) c[k]=b[k];
+  for(const k of ['weapons','classes','skills','feats','techs','gear','tal']) if(!Array.isArray(c[k])) c[k]=b[k];
   while(c.weapons.length<3) c.weapons.push({});
   if(BD){ // one row per skill (sub-skills such as Craft may have several rows)
     const have=new Set(c.skills.map(s=>s.n));
@@ -74,6 +74,36 @@ function bonusFeats(c){ // feats from race and occupation that don't count again
   return out; }
 function occSkill(c,s){ // is this skill row one of the occupation's chosen class skills?
   return c.occ.sk.some(x=>{ const m=x.match(/^(.+?) \((.+)\)$/); return m?s.n===m[1]&&(s.sub||'').trim().toLowerCase()===m[2].toLowerCase():s.n===x; }); }
+// ---- talents (basic classes): numbers they change, checked against the book's text. Bonuses that grow
+// ("increases to +2") are written as the step each talent adds; the tree's order makes them add up.
+const TAL_NUM={'strong-hero|taijutsu':{sk:{Taijutsu:1}},'strong-hero|improved taijutsu':{sk:{Taijutsu:1}},'strong-hero|advanced taijutsu':{sk:{Taijutsu:1},learn:{Taijutsu:2}},
+  'tough-hero|endurance':{chakra:5},'tough-hero|improved endurance':{chakra:5},'tough-hero|advanced endurance':{chakra:5},
+  'smart-hero|ninjutsu':{reserve:2},'smart-hero|improved ninjutsu':{reserve:2},'smart-hero|advanced ninjutsu':{reserve:2,learn:{Ninjutsu:2}},
+  'dedicated-hero|chakra control':{sk:{'Chakra Control':1},reserve:2},'dedicated-hero|improved chakra control':{sk:{'Chakra Control':2},reserve:2},
+  'dedicated-hero|advanced chakra control':{sk:{'Chakra Control':2},reserve:2,learn:{'Chakra Control':2}},'dedicated-hero|healing knack':{sk:{'Treat Injury':2}},
+  'charismatic-hero|genjutsu':{reserve:2},'charismatic-hero|improved genjutsu':{reserve:2},'charismatic-hero|advanced genjutsu':{reserve:2,learn:{Genjutsu:2}}};
+const TAL_HAND={'strong-hero|melee smash':'+1 melee damage: add it to your melee weapons\' damage.','strong-hero|improved melee smash':'another +1 melee damage.','strong-hero|advanced melee smash':'another +1 melee damage.',
+  'strong-hero|taijutsu':'+1 on unarmed attack rolls (the Taijutsu skill bonus is added for you).','strong-hero|improved taijutsu':'unarmed attack bonus rises to +2.','strong-hero|advanced taijutsu':'unarmed attack bonus rises to +3.',
+  'fast-hero|increased speed':'+5 ft. speed: add it to Speed.','fast-hero|improved increased speed':'another +5 ft. speed.','fast-hero|advanced increased speed':'another +5 ft. speed.',
+  'tough-hero|robust':'+1 hit point per Tough level: include it in your hit points.',
+  'smart-hero|ninjutsu':'+1 on Ninjutsu checks to perform and +2 to identify techniques (situational, so not added to the skill).',
+  'charismatic-hero|genjutsu':'+1 on Genjutsu checks to perform and +2 to identify (situational, so not added to the skill).'};
+const SAVANT_OK=['Computer Use','Craft','Decipher Script','Demolitions','Disable Device','Forgery','Investigate','Knowledge','Navigate','Repair','Research','Search'];
+const talKey=(cid,n)=>cid+'|'+n.toLowerCase();
+const talNeedsSkill=t=>/^(savant|skill emphasis)$/i.test(t.n);
+function talentsAllowed(k){ const cl=BD.cls[k.c]; if(!cl||!cl.t) return 0; return cl.t.slice(0,Math.max(0,Math.min(20,n0(k.lv)))).reduce((s,r)=>s+(String(r[6]||'').toLowerCase().match(/talent/g)||[]).length,0); }
+function talCheck(cl,pre,chosen){ // chosen: talents already taken in this class (objects from cl.tal)
+  if(!pre) return [];
+  const names=new Set(chosen.map(t=>t.n.toLowerCase())), trees=new Set(chosen.map(t=>t.tr.toLowerCase())), out=[];
+  pre=pre.replace(/one (other )?talent from (either )?the (.+?talent tree)/ig,(m,o,e,list)=>{ const opts=list.replace(/talent tree/ig,'').split(/,\s*|\s+or\s+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+    out.push({t:m,ok:opts.some(x=>trees.has(x)||names.has(x))}); return ''; });
+  for(let t of pre.split(/,\s*|\s+plus\s+/).map(x=>x.trim()).filter(Boolean)){
+    const m=t.match(/^either (.+) or (.+)$/i);
+    if(m) out.push({t,ok:names.has(m[1].toLowerCase())||names.has(m[2].toLowerCase())});
+    else if(cl.tal.some(x=>x.n.toLowerCase()===t.toLowerCase())) out.push({t,ok:names.has(t.toLowerCase())});
+    else out.push({t,ok:null}); }
+  return out; }
+function skillLabels(c,filter){ return [...new Set(c.skills.filter(s=>!filter||filter(s.n)).map(s=>s.n+(s.sub?` (${s.sub})`:'')))]; }
 function featFx(c){
   const fx={sv:{fort:[],ref:[],will:[]},init:[],chakra:[],reserve:[],rep:[],sk:{},dc:{},learn:{},hand:[]};
   const add=(arr,amt,f)=>arr.push([amt,f]);
@@ -100,6 +130,12 @@ function calc(c){
     for(const [k,n] of RACE.skb||[]) (FX.sk[k]=FX.sk[k]||[]).push([n,rn]);
     if(D.sizeR) (FX.sk.Hide=FX.sk.Hide||[]).push([4*D.sizeR,rn+' size']); }
   if(OCC&&OCC.rep) FX.rep.push([OCC.rep,'occupation']);
+  for(const t of c.tal){ const cl=BD.cls[t.c]; if(!cl||!c.classes.some(k=>k.c===t.c)) continue; const e=TAL_NUM[talKey(t.c,t.n)], tn='talent: '+t.n;
+    if(e){ for(const k in e.sk||{}) (FX.sk[k]=FX.sk[k]||[]).push([e.sk[k],tn]); for(const k of ['chakra','reserve']) if(e[k]) FX[k].push([e[k],tn]);
+      for(const k in e.learn||{}) (FX.learn[k]=FX.learn[k]||[]).push([e.learn[k],tn]); }
+    if(talNeedsSkill(t)&&t.x){ const m=t.x.match(/^(.+?) \((.+)\)$/), key=m?m[1]+' ('+m[2].trim().toLowerCase()+')':t.x;
+      const amt=/savant/i.test(t.n)?n0((c.classes.find(k=>k.c===t.c)||{}).lv):3; (FX.sk[key]=FX.sk[key]||[]).push([amt,tn]); }
+    const hnd=TAL_HAND[talKey(t.c,t.n)]; if(hnd) FX.hand.push([t.n+' (talent)',hnd]); }
   c.classes.forEach((k,i)=>{ const lv=Math.max(0,Math.min(20,n0(k.lv))); if(!lv) return; D.level+=lv;
     const cl=BD.cls[k.c];
     if(cl&&cl.t){ const row=cl.t[Math.min(lv,cl.t.length)-1]; D.bab+=row[0]; D.fort+=row[1]; D.ref+=row[2]; D.will+=row[3]; D.cdef+=row[4]; D.rep+=row[5];
@@ -196,6 +232,16 @@ function setP(o,p,v){ const ks=p.split('.'); let x=o; for(const k of ks.slice(0,
 function techOf(id){ const r=byId[id]; return r&&r.k==='t'?r.x:null; }
 function techByName(n){ n=n.trim().toLowerCase(); return T.find(t=>!t.see&&(t.romaji.toLowerCase()===n||t.name.toLowerCase()===n)); }
 
+function talentsHTML(c,ro){ let h='';
+  for(const k of c.classes){ const cl=BD.cls[k.c]; if(!cl) continue; const lv=Math.max(0,Math.min(20,n0(k.lv)));
+    if(cl.tal){ const allow=talentsAllowed(k), mine=c.tal.map((t,i)=>[t,i]).filter(([t])=>t.c===cl.id);
+      h+=`<div class="talbox"><h5>${esc(cl.n)} talents <span class="muted small">${mine.length} of ${allow} chosen (one at 1st, 3rd, 5th, 7th and 9th level)</span></h5><ul class="tlist">${mine.map(([t,i])=>{ const d=cl.tal.find(x=>x.n===t.n)||{};
+        const sel=talNeedsSkill(t)?(ro?` <b>${esc(t.x||'—')}</b>`:` <select data-k="tal.${i}.x"><option value="">Choose a skill…</option>${skillLabels(c,/savant/i.test(t.n)?n=>SAVANT_OK.includes(n):null).map(s=>`<option${t.x===s?' selected':''}>${esc(s)}</option>`).join('')}</select>`):'';
+        return `<li><a class="x" href="${d.h||'#'+cl.id}">${esc(t.n)}</a> <span class="pkcat">${esc(d.tr||'')}</span>${sel}${ro?'':` <button class="cmini" data-rmtal="${i}">×</button>`}<small class="fsum">${esc(d.s||'')}</small></li>`; }).join('')||'<li class="muted">None chosen yet.</li>'}</ul>
+        ${ro||mine.length>=allow?'':`<button class="cbtn" data-pick="talent:${cl.id}">Choose a talent…</button>`}</div>`; }
+    const ab=(cl.ab||[]).filter(a=>a[0]<=lv);
+    if(ab.length) h+=`<div class="talbox"><h5>${esc(cl.n)} class abilities <span class="muted small">through level ${lv}, added for you</span></h5><ul class="tlist">${ab.map(([l,n,href,s])=>`<li><span class="lvtag">Lv ${l}</span> ${href?`<a class="x" href="${href}">${esc(n)}</a>`:esc(n)}${s?`<small class="fsum">${esc(s)}</small>`:''}</li>`).join('')}</ul></div>`; }
+  return h; }
 function originHTML(c,ro){ syncOrigin(c); const r=raceOf(c), o=occOf(c); if(!r&&!o) return '';
   const fn=f=>{ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; return m&&m.s?m.s:''; };
   let h='<div class="origin">';
@@ -237,7 +283,13 @@ function checklist(c,D){
   if(L){ const allow=D.featGen+D.featCls, have=c.feats.length;
     if(have<allow) add('todo',`Choose ${allow-have} more feat${allow-have>1?'s':''}: you get ${D.featGen} for your level${D.featCls?` and ${D.featCls} bonus feat${D.featCls>1?'s':''} from your class${c.classes.length>1?'es':''}`:''}. Bonus feats from race and occupation are extra.`);
     else if(have>allow) add('warn',`You have ${have-allow} more feat${have-allow>1?'s':''} than your level allows (${D.featGen} for your level${D.featCls?` + ${D.featCls} class bonus feat${D.featCls>1?'s':''}`:''}). Some class bonus feats must come from the class's own list.`);
-    if(D.talents&&!String(c.talents||'').trim()) add('todo',`Your class levels give ${D.talents} talent${D.talents>1?'s':''}: write ${D.talents>1?'them':'it'} under “Talents and class abilities”.`);
+    for(const k of c.classes){ const cl=BD.cls[k.c]; if(!cl||!cl.tal) continue; const allow=talentsAllowed(k), mine=c.tal.filter(t=>t.c===cl.id);
+      if(mine.length<allow) add('todo',`Choose ${allow-mine.length} more ${esc(cl.n)} talent${allow-mine.length>1?'s':''}.`);
+      else if(mine.length>allow) add('warn',`You have ${mine.length-allow} more ${esc(cl.n)} talent${mine.length-allow>1?'s':''} than your ${esc(cl.n)} level allows.`);
+      const seen=new Set(); mine.forEach(t=>{ if(seen.has(t.n)) add('warn',`${esc(t.n)} is chosen twice.`); seen.add(t.n); });
+      mine.forEach((t,i)=>{ const d=cl.tal.find(x=>x.n===t.n); if(!d) return; const bad=talCheck(cl,d.pre,mine.filter((_,j)=>j!==i).map(x=>cl.tal.find(y=>y.n===x.n)).filter(Boolean)).filter(x=>x.ok===false).map(x=>x.t);
+        if(bad.length) add('warn',`${esc(t.n)} needs ${esc(bad.join(', '))}.`); if(talNeedsSkill(t)&&!t.x) add('todo',`Choose the skill for ${esc(t.n)}.`); }); }
+    if(c.tal.some(t=>!c.classes.some(k=>k.c===t.c))) add('warn','Some talents belong to a class you no longer have; remove them.');
     const left=D.sp-D.spent; if(left>0) add('todo',`Spend ${left} more skill point${left>1?'s':''}.`); else if(left<0) add('warn',`You've spent ${-left} skill point${left<-1?'s':''} too many.`);
     const over=c.skills.filter((s,i)=>D.sk[i].over).map(s=>s.n+(s.sub?` (${s.sub})`:'')); if(over.length) add('warn',`Too many ranks in ${esc(over.join(', '))}: the most is ${D.maxR} for class skills and ${D.maxX} for others.`);
     if(c.hp.max===''||c.hp.max==null){ const cl0=BD.cls[(c.classes[0]||{}).c]; add('todo',`Fill in your hit points${cl0&&cl0.hd?` (1st level: ${cl0.hd} + Con modifier ${sgn(D.ab.con.e)})`:''}.`); }
@@ -310,7 +362,8 @@ function sheetHTML(){
   <section class="sbox"><h4>Feats, talents and special abilities</h4>
     <ul class="flist">${featList||(bonusFeats(c).length?'':'<li class="muted">No feats yet.</li>')}${bonusFeats(c).map(([f,w])=>{ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; return `<li class="bonusf">${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)} <span class="pkcat">bonus feat from ${w}</span>${featSum(f)}</li>`; }).join('')}</ul><div class="fxbox" data-fxlist></div>
     ${ro?'':`<datalist id="dlFeat">${BD.feats.map(f=>`<option value="${esc(f.n)}">`).join('')}</datalist><div class="addrow"><button class="cbtn pkopen-btn" data-pick="feat:char">Browse feats…</button><input id="featIn" list="dlFeat" placeholder="…or type a feat name"><button class="cmini" id="addFeat">Add</button></div>`}
-    <div class="g2"><label>Talents and class abilities${inp('talents',c.talents,{area:1})}</label><label>Special abilities${inp('special',c.special,{area:1})}</label></div></section>
+    ${talentsHTML(c,ro)}
+    <div class="g2"><label>Other notes on talents and abilities${inp('talents',c.talents,{area:1})}</label><label>Special abilities${inp('special',c.special,{area:1})}</label></div></section>
   <section class="sbox"><h4>Techniques</h4>
     ${c.techs.length?`<div class="tw"><table class="st techs"><tr><th>Technique</th><th>Type</th><th>Rank</th><th>Chakra</th><th>Time</th><th>Perform</th><th>Mastery</th>${ro?'':'<th></th>'}</tr>${techRows}</table></div>`:'<p class="muted">No techniques yet.</p>'}
     ${ro?'':`<datalist id="dlTech">${T.filter(t=>!t.see).map(t=>`<option value="${esc(t.romaji)}">${esc(t.english||'')}</option>`).join('')}</datalist><div class="addrow"><button class="cbtn pkopen-btn" data-pick="tech:char">Browse techniques…</button><input id="techIn" list="dlTech" placeholder="…or type a technique name"><button class="cmini" id="addTech">Add</button></div>`}
@@ -390,6 +443,7 @@ function openSheet(c,{ro=false,src='mine'}={}){
     else if(d.addsk!=null){ const s=c.skills[+d.addsk]; c.skills.splice(+d.addsk+1,0,{n:s.n,sub:'',r:'',m:''}); }
     else if(b.id==='addFeat'){ const f=$('#featIn').value.trim(); if(!f) return; const m=BD.ft[f.toLowerCase()]; c.feats.push(m?m.n:f); }
     else if(d.rmfeat!=null) c.feats.splice(+d.rmfeat,1);
+    else if(d.rmtal!=null) c.tal.splice(+d.rmtal,1);
     else if(d.occsk!=null){ const i=c.occ.sk.indexOf(d.occsk); if(i>=0) c.occ.sk.splice(i,1); else c.occ.sk.push(d.occsk); }
     else if(d.addfeat!=null){ if(!c.feats.includes(d.addfeat)) c.feats.push(d.addfeat); }
     else if(b.id==='addTech'){ const t=techByName($('#techIn').value); if(!t){ $('#techIn').classList.add('bad'); return; } if(!c.techs.some(x=>x.id===t.id)) c.techs.push({id:t.id,m:0}); }
