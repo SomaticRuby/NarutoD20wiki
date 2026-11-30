@@ -146,12 +146,130 @@ for ft in FT:
     if tags: ft["tag"] = sorted(set(tags))
 # occupations and races: a summary and the key facts
 for o in occupations:
+    if o.get("s"): continue
     t, bl, p = section(o["h"]); paras = [TX(b) for b in bl if b["t"] == "p"]
     o["s"] = short(next((x for x in paras if not re.match(r"^[A-Z][\w ()/']{1,40}:", x)), "").lstrip(": "), 200)
     for x in paras:
         m = re.match(r"^(Prerequisites?|Skills|Bonus Feats?|Reputation Bonus|Wealth Bonus Increase|Allegiance|Special)\s*:\s*(.*)", x)
         if m: o.setdefault("f", []).append([m.group(1), short(m.group(2), 220)])
     o["src"] = (p.get("src") if p else None) or "Core rulebook"
+# ---- occupations: what the builder applies (class-skill choices, bonus feat, wealth and reputation)
+SKN = sorted(skill_names, key=len, reverse=True)
+def split_top(t):
+    out, d, cur = [], 0, ""
+    for ch in t:
+        if ch == "(": d += 1
+        if ch == ")": d -= 1
+        if ch == "," and d == 0: out.append(cur); cur = ""
+        else: cur += ch
+    return out + [cur]
+def skill_list(t):
+    res = []
+    for x in split_top(t):
+        x = re.sub(r"^\s*(and|or)\s+|\.$", "", x.strip()).strip().rstrip(".")
+        if x not in skill_names and not x.startswith(("Craft", "Knowledge")) and " and " in x and "(" not in x:
+            res += [y.strip() for y in x.split(" and ")]; continue
+        m = re.match(r"^(.+?)\s*\((.+)\)$", x)
+        if m:
+            for sub in re.split(r",\s*|\s+or\s+", m.group(2)):
+                sub = re.sub(r"^(or|and)\s+", "", sub.strip())
+                if sub: res.append(f"{m.group(1)} ({sub})")
+        elif x: res.append(x)
+    return res
+NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "1": 1, "2": 2, "3": 3, "4": 4}
+def occ_parse(o, paras):
+    for x in paras:
+        m = re.match(r"^([A-Z][\w -]{1,40}):\s*(.*)", x)
+        if not m: continue
+        k, v = m.group(1), m.group(2).strip()
+        if k == "Prerequisite": 
+            a = re.search(r"Age (\d+)", v); o["age"] = int(a.group(1)) if a else None
+        elif k == "Skills":
+            n = re.search(r"Select any (\w+) skills?", v); lst = v.split(":", 1)[1] if ":" in v else ""
+            o["nsk"] = NUMW.get(n.group(1).lower(), 2) if n else 2; o["sk"] = skill_list(lst)
+        elif k in ("Feat", "Bonus Feat"):
+            m2 = re.search(r"gains the (.+?) feat", v)
+            if m2: o["feats"] = [m2.group(1)]
+            else:
+                lst = v.split(":", 1)[1] if ":" in v else v
+                o["feats"] = [re.sub(r"^\s*(and|or)\s+", "", f).strip().rstrip(".") for f in split_top(re.sub(r",?\s+(?:and|or)\s+(?=[^,]*$)", ", ", lst)) if f.strip()]
+            o["free"] = True
+        elif k == "Pre-Selected Feat":
+            o["feats"] = re.findall(r"(\w+ Adept)", v); o["free"] = False; o.setdefault("x", []).append([k, v])
+        elif k == "Pre-Selected Skills":
+            o["psk"] = [[a.strip(), int(b)] for a, b in re.findall(r"(?:and )?([A-Z][\w ()]+?) (\d+) ranks", v)]; o.setdefault("x", []).append([k, v])
+        elif k.startswith("Wealth Bonus"):
+            o["w"] = int(re.search(r"[+-]?\d+", v).group())
+        elif k.startswith("Reputation Bonus"):
+            o["rep"] = int(re.search(r"[+-]?\d+", v).group())
+        else:
+            o.setdefault("x", []).append([k, v])
+FTN = {f["n"].lower(): f["n"] for f in FT}
+def featname(n):
+    n = re.sub(r"^either\s+", "", n.strip())
+    base, par = re.match(r"^(.*?)(\s*\(.*\))?$", n).groups()
+    for v in (base, base.replace("Weapon ", "Weapons "), base.replace("Weapons ", "Weapon ")):
+        if v.lower() in FTN: return FTN[v.lower()] + (par or "")
+    return n
+# the Samurai occupation sits inside Ninja Technician's section in the book
+occupations.insert([o["n"] for o in occupations].index("Ninja Technician") + 1, {"n": "Samurai", "h": "#chapter-starting-occupations--samurai"})
+for o in occupations:
+    o.pop("f", None)
+    if o["n"] == "Samurai":
+        fp = next(p for p in P if p["id"] == "chapter-starting-occupations")
+        i = next(i for i, b in enumerate(fp["b"]) if b.get("id") == "chapter-starting-occupations--samurai")
+        bl = []
+        for b in fp["b"][i:]:
+            if b["t"] == "h": break
+            bl.append(b)
+        p = fp
+    else:
+        t, bl, p = section(o["h"])
+    paras = [TX(b) for b in bl if b["t"] == "p"]
+    if o["n"] == "Ninja Technician": paras = paras[:next(i for i, x in enumerate(paras) if x.startswith("Samurai:"))]
+    if o["n"] == "Samurai": o["s"] = short(paras[0].split(":", 1)[1].strip(), 200); paras = paras[1:]
+    elif not o.get("s"): o["s"] = short(paras[0], 200)
+    o["src"] = (p.get("src") if p else None) or "Core rulebook"
+    occ_parse(o, paras)
+    if o.get("feats"):
+        fl = []
+        for f in o["feats"]:
+            m = re.match(r"^(.+) \((.+) or (.+)\)$", f)
+            fl += [f"{m.group(1)} ({m.group(2)})", f"{m.group(1)} ({m.group(3)})"] if m else [f]
+        o["feats"] = [featname(f) for f in fl]
+    bad = [x for x in o.get("sk", []) if re.sub(r" \(.*", "", x) not in skill_names]
+    if bad: print("  occupation skill not found:", o["n"], bad)
+
+# ---- races: numbers the builder applies
+ABW = {"str": "str", "strength": "str", "strengh": "str", "dex": "dex", "dexterity": "dex", "con": "con", "constitution": "con",
+       "int": "int", "intelligence": "int", "wis": "wis", "wisdom": "wis", "cha": "cha", "charisma": "cha"}
+for r in races:
+    t, bl, p = section(r["h"]); paras = [TX(b) for b in bl if b["t"] == "p"]
+    r["x"] = []
+    for x in paras:
+        m = re.match(r"^([A-Z][\w /()-]{1,40}):\s*(.*)", x)
+        if not m: continue
+        k, v = m.group(1), m.group(2)
+        if k == "Ability Modifiers":
+            r["ab"] = {ABW[w.lower()]: int(n.replace("–", "-").replace("−", "-")) for n, w in re.findall(r"([+\-–−]\d+)\s+(\w+)", v)}
+        elif k == "Size":
+            sz = v.split(".")[0].strip(); r["size"] = sz
+            r["sz"] = {"Small": 1, "Medium": 0, "Large": -1, "Tiny": 2, "Huge": -2}.get(sz, 0)
+        elif k == "Base Speed":
+            r["spd"] = int(re.match(r"(\d+)", v).group(1))
+        elif k == "Natural Armor":
+            r["nat"] = int(re.search(r"\+(\d+) natural armor", v).group(1))
+        elif k == "Skill Bonus":
+            r["skb"] = [[sk.strip(), int(n)] for n, lst in re.findall(r"\+(\d+) racial bonus (?:to|on) ([^.]+?) checks", v) for sk in re.split(r",\s*|\s+and\s+", lst) for n in [n]]
+        elif k == "Bonus Feat":
+            r["bf"] = [[featname(x) for x in re.split(r"\s+or\s+", f)] for f in re.findall(r"receive (.+?) as a bonus feat", v)]
+            if r["n"] == "Human": r["bf"] = []          # the book: already built into the basic classes
+        elif k == "Level Adjustment":
+            r["la"] = int(re.search(r"[+-]?\d+", v).group())
+        if k not in ("Size", "Ability Modifiers", "Base Speed"): r["x"].append([k, short(v, 260)])
+    bad = [s2 for s2, _ in r.get("skb", []) if s2 not in skill_names]
+    if bad: print("  race skill not found:", r["n"], bad)
+
 for r in races:
     t, bl, p = section(r["h"]); paras = [TX(b) for b in bl if b["t"] == "p"]
     r["s"] = short(next((x for x in paras if not re.match(r"^[A-Z][\w ()/'-]{1,40}:", x)), ""), 200)

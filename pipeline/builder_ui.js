@@ -16,12 +16,13 @@ function blankChar(){
     hp:{max:'',cur:''},chakra:{cur:'',misc:0,res:'',resMisc:0},def:{equip:0,misc1:0,misc2:0},size:0,initMisc:0,speed:30,
     saves:{fort:0,ref:0,will:0},atk:{melee:0,ranged:0},repMisc:0,ap:'',wealth:'',
     weapons:[{},{},{}],armor:{},skills:[],feats:[],special:'',talents:'',techs:[],gear:[],load:'',allegiances:'',languages:'',notes:'',
-    learnMisc:{},dcMisc:{},fail:{mob:'',conc:'',seals:''}};
+    learnMisc:{},dcMisc:{},fail:{mob:'',conc:'',seals:''},occ:{n:'',sk:[],feat:''},rf:{n:'',feat:''}};
 }
 function normChar(c){
   const b=blankChar(); c=Object.assign(b,c||{});
   for(const a of ABL) c.abil[a]=Object.assign({s:10,t:''},c.abil[a]||{});
-  for(const k of ['hp','chakra','def','saves','atk','armor','learnMisc','dcMisc','fail']) c[k]=Object.assign({},b[k],c[k]||{});
+  for(const k of ['hp','chakra','def','saves','atk','armor','learnMisc','dcMisc','fail','occ','rf']) c[k]=Object.assign({},b[k],c[k]||{});
+  if(!Array.isArray(c.occ.sk)) c.occ.sk=[];
   for(const k of ['weapons','classes','skills','feats','techs','gear']) if(!Array.isArray(c[k])) c[k]=b[k];
   while(c.weapons.length<3) c.weapons.push({});
   if(BD){ // one row per skill (sub-skills such as Craft may have several rows)
@@ -61,10 +62,22 @@ const FEAT_HAND={ // applied by hand: what to do
   'brawl':'+1 to hit with unarmed attacks: add it to your unarmed attack.', 'improved brawl':'+2 to hit with unarmed attacks: add it to your unarmed attack.',
   'dodge':'+1 Defense against one chosen opponent only, so it isn\'t added to Defense.', 'defensive martial arts':'+1 Defense against melee attacks only.',
   'point blank shot':'+1 attack and damage within 30 feet only.', 'combat expertise':'Trade attack for Defense when you choose to.' };
+const raceOf=c=>BD.races.find(o=>o.n.toLowerCase()===(c.race||'').trim().toLowerCase())||null;
+const occOf=c=>BD.occupations.find(o=>o.n.toLowerCase()===(c.occupation||'').trim().toLowerCase())||null;
+function syncOrigin(c){ // a new race or occupation clears the choices made for the old one
+  if(c.occ.n!==(c.occupation||'')) c.occ={n:c.occupation||'',sk:[],feat:''};
+  if(c.rf.n!==(c.race||'')) c.rf={n:c.race||'',feat:''}; }
+function bonusFeats(c){ // feats from race and occupation that don't count against your feat allowance
+  const out=[], r=raceOf(c), o=occOf(c);
+  for(const opts of (r&&r.bf)||[]){ const f=opts.length===1?opts[0]:(opts.includes(c.rf.feat)?c.rf.feat:''); if(f) out.push([f,'race']); }
+  if(o&&o.free&&o.feats){ const f=o.feats.length===1?o.feats[0]:(o.feats.includes(c.occ.feat)?c.occ.feat:''); if(f) out.push([f,'occupation']); }
+  return out; }
+function occSkill(c,s){ // is this skill row one of the occupation's chosen class skills?
+  return c.occ.sk.some(x=>{ const m=x.match(/^(.+?) \((.+)\)$/); return m?s.n===m[1]&&(s.sub||'').trim().toLowerCase()===m[2].toLowerCase():s.n===x; }); }
 function featFx(c){
   const fx={sv:{fort:[],ref:[],will:[]},init:[],chakra:[],reserve:[],rep:[],sk:{},dc:{},learn:{},hand:[]};
   const add=(arr,amt,f)=>arr.push([amt,f]);
-  for(const raw of c.feats){ const f=raw.toLowerCase().trim(), base=f.replace(/\s*\(.*\)$/,''), nm=(BD.ft[base]||{}).n||raw;
+  for(const raw of [...c.feats,...bonusFeats(c).map(x=>x[0])]){ const f=raw.toLowerCase().trim(), base=f.replace(/\s*\(.*\)$/,''), nm=(BD.ft[base]||{}).n||raw;
     const e=FEAT_NUM[base];
     if(e){ for(const k in e.sv||{}) add(fx.sv[k],e.sv[k],nm); for(const k of ['init','chakra','reserve','rep']) if(e[k]) add(fx[k],e[k],nm);
       for(const k in e.sk||{}) add(fx.sk[k]=fx.sk[k]||[],e.sk[k],nm); for(const k in e.dc||{}) add(fx.dc[k]=fx.dc[k]||[],e.dc[k],nm); }
@@ -78,13 +91,20 @@ function featFx(c){
 }
 function calc(c){
   const D={ab:{},level:0,bab:0,fort:0,ref:0,will:0,cdef:0,rep:0,sp:0,cs:new Set(),notes:[]};
-  for(const a of ABL){ const s=n0(c.abil[a].s), t=c.abil[a].t; const eff=t===''||t==null?s:n0(t);
-    D.ab[a]={s,m:Math.floor((s-10)/2),tm:t===''||t==null?null:Math.floor((n0(t)-10)/2),e:Math.floor((eff-10)/2)}; }
+  syncOrigin(c); const RACE=D.race=raceOf(c), OCC=D.occ=occOf(c);
+  for(const a of ABL){ const r=(RACE&&RACE.ab&&RACE.ab[a])||0, s=n0(c.abil[a].s)+r, t=c.abil[a].t; const eff=t===''||t==null?s:n0(t);
+    D.ab[a]={s,r,m:Math.floor((s-10)/2),tm:t===''||t==null?null:Math.floor((n0(t)-10)/2),e:Math.floor((eff-10)/2)}; }
   const M=a=>D.ab[a].e; const FX=D.fx=featFx(c), S=FX.sum;
+  D.sizeR=RACE?RACE.sz||0:0; D.size=D.sizeR+n0(c.size); D.nat=RACE?RACE.nat||0:0;
+  if(RACE){ const rn='race: '+RACE.n;
+    for(const [k,n] of RACE.skb||[]) (FX.sk[k]=FX.sk[k]||[]).push([n,rn]);
+    if(D.sizeR) (FX.sk.Hide=FX.sk.Hide||[]).push([4*D.sizeR,rn+' size']); }
+  if(OCC&&OCC.rep) FX.rep.push([OCC.rep,'occupation']);
   c.classes.forEach((k,i)=>{ const lv=Math.max(0,Math.min(20,n0(k.lv))); if(!lv) return; D.level+=lv;
     const cl=BD.cls[k.c];
     if(cl&&cl.t){ const row=cl.t[Math.min(lv,cl.t.length)-1]; D.bab+=row[0]; D.fort+=row[1]; D.ref+=row[2]; D.will+=row[3]; D.cdef+=row[4]; D.rep+=row[5];
-      cl.cs.forEach(s=>D.cs.add(s)); var per=cl.sp; }
+      cl.cs.forEach(s=>D.cs.add(s)); var per=cl.sp;
+    for(const row of cl.t.slice(0,lv)){ const sp=String(row[6]||'').toLowerCase(); D.featCls=(D.featCls||0)+(sp.match(/bonus feat/g)||[]).length; D.talents=(D.talents||0)+(sp.match(/talent/g)||[]).length; } }
     else { D.bab+=n0(k.bab); D.fort+=n0(k.fort); D.ref+=n0(k.ref); D.will+=n0(k.will); D.cdef+=n0(k.def); D.rep+=n0(k.rep); var per=n0(k.sp);
       (k.cs||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>D.cs.add(s)); }
     const each=Math.max(1,per+M('int'));
@@ -96,18 +116,20 @@ function calc(c){
   D.reserve=2*L+n0(c.chakra.resMisc)+(L?S(FX.reserve):0);
   const maxdex=c.armor.maxdex===''||c.armor.maxdex==null?null:n0(c.armor.maxdex);
   D.dexDef=maxdex==null?M('dex'):Math.min(M('dex'),maxdex);
-  D.def=10+D.cdef+n0(c.def.equip)+D.dexDef+n0(c.size)+n0(c.def.misc1)+n0(c.def.misc2);
-  D.touch=D.def-n0(c.def.equip);
+  D.def=10+D.cdef+n0(c.def.equip)+D.dexDef+D.size+D.nat+n0(c.def.misc1)+n0(c.def.misc2);
+  D.touch=D.def-n0(c.def.equip)-D.nat;
   D.flat=D.def-Math.max(0,D.dexDef);
   D.init=M('dex')+n0(c.initMisc)+S(FX.init);
   D.saves={fort:D.fort+M('con')+n0(c.saves.fort)+S(FX.sv.fort),ref:D.ref+M('dex')+n0(c.saves.ref)+S(FX.sv.ref),will:D.will+M('wis')+n0(c.saves.will)+S(FX.sv.will)};
-  D.melee=D.bab+M('str')+n0(c.size)+n0(c.atk.melee); D.ranged=D.bab+M('dex')+n0(c.size)+n0(c.atk.ranged);
+  D.melee=D.bab+M('str')+D.size+n0(c.atk.melee); D.ranged=D.bab+M('dex')+D.size+n0(c.atk.ranged);
+  D.featGen=D.level?1+Math.floor(D.level/3):0; D.featCls=D.featCls||0; D.talents=D.talents||0;
   D.repTot=D.rep+n0(c.repMisc)+S(FX.rep);
   D.maxR=L+3; D.maxX=(L+3)/2;
-  D.spent=0; D.sk=c.skills.map(s=>{ const meta=BD.sk[s.n]||{ab:'None'}; const cls=s.cs!=null?!!s.cs:D.cs.has(s.n);
+  D.spent=0; D.sk=c.skills.map(s=>{ const meta=BD.sk[s.n]||{ab:'None'}; const occ=occSkill(c,s), clsSk=D.cs.has(s.n), cls=s.cs!=null?!!s.cs:clsSk||occ;
+    const ofl=occ&&clsSk?[[1,'occupation']]:[];
     const r=+s.r||0; D.spent+=cls?r:r*2; const am=meta.ab==='None'?0:M(meta.ab.toLowerCase());
     const pen=meta.arm?Math.min(0,n0(c.armor.pen)):0;
-    const fl=[...(FX.sk[s.n]||[]),...(s.sub?FX.sk[s.n+' ('+s.sub.trim().toLowerCase()+')']||[]:[])], fb=S(fl);
+    const fl=[...(FX.sk[s.n]||[]),...(s.sub?FX.sk[s.n+' ('+s.sub.trim().toLowerCase()+')']||[]:[]),...ofl], fb=S(fl);
     return {cls,am,pen,fb,fl,tot:r+am+n0(s.m)+pen+fb,untr:meta.tr&&!r,over:r>(cls?D.maxR:D.maxX)}; });
   D.learn=Object.fromEntries(TTYPES.map(([t,a])=>[t,L+M(a)+n0(c.learnMisc[t])+S(FX.learn[t])]));
   D.dc=Object.fromEntries(TTYPES.map(([t,a])=>[t,M(a)+n0(c.dcMisc[t])+S(FX.dc[t])]));
@@ -174,6 +196,61 @@ function setP(o,p,v){ const ks=p.split('.'); let x=o; for(const k of ks.slice(0,
 function techOf(id){ const r=byId[id]; return r&&r.k==='t'?r.x:null; }
 function techByName(n){ n=n.trim().toLowerCase(); return T.find(t=>!t.see&&(t.romaji.toLowerCase()===n||t.name.toLowerCase()===n)); }
 
+function originHTML(c,ro){ syncOrigin(c); const r=raceOf(c), o=occOf(c); if(!r&&!o) return '';
+  const fn=f=>{ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; return m&&m.s?m.s:''; };
+  let h='<div class="origin">';
+  if(r){ const ab=Object.entries(r.ab||{}).map(([a,n])=>`${sgn(n)} ${AB3[a]}`).join(', ');
+    const applied=[ab, r.sz?`${r.size}: ${sgn(r.sz)} Defense and attacks, ${sgn(4*r.sz)} Hide`:'', r.nat?`+${r.nat} natural armor`:'',
+      ...(r.skb||[]).map(([k,n])=>`+${n} ${k}`)].filter(Boolean);
+    const choose=(r.bf||[]).filter(x=>x.length>1);
+    h+=`<div class="oblk"><b>${esc(r.n)}</b> <span class="muted small">race</span>${applied.length?`<div class="small">Added for you: ${esc(applied.join(' · '))}</div>`:''}
+      ${(r.bf||[]).filter(x=>x.length===1).map(x=>`<div class="small">Bonus feat: ${esc(x[0])}</div>`).join('')}
+      ${choose.map(opts=>`<label class="small">Bonus feat (choose one) ${ro?esc(c.rf.feat||'—'):`<select data-k="rf.feat"><option value="">Choose…</option>${opts.map(f=>`<option${c.rf.feat===f?' selected':''} title="${esc(fn(f))}">${esc(f)}</option>`).join('')}</select>`}</label>`).join('')}
+      ${r.la?`<div class="small">Level adjustment +${r.la}: you need experience as if you were ${r.la} level${r.la>1?'s':''} higher.</div>`:''}
+      ${r.x&&r.x.length?`<details class="small"><summary>Other race traits</summary>${r.x.filter(([k])=>!/^(Bonus Feat|Skill Bonus|Natural Armor|Level Adjustment)$/.test(k)).map(([k,v])=>`<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}</details>`:''}</div>`; }
+  if(o){ h+=`<div class="oblk"><b>${esc(o.n)}</b> <span class="muted small">occupation${o.age?` · age ${o.age}+`:''}</span>`;
+    if(o.sk&&o.sk.length){ const n=o.nsk||1, k=c.occ.sk.length;
+      h+=`<div class="small">Class skills: choose ${n} (${k} chosen). If you pick one that is already a class skill, you get +1 on it instead.</div><div class="occsk">${o.sk.map(s=>{ const on=c.occ.sk.includes(s);
+        return ro?(on?`<span class="pkchip on">${esc(s)}</span>`:''):`<button class="pkchip${on?' on':''}" data-occsk="${esc(s)}"${!on&&k>=n?' disabled':''}>${esc(s)}</button>`; }).join('')}</div>`; }
+    if(o.feats&&o.feats.length){
+      if(o.free&&o.feats.length===1) h+=`<div class="small">Bonus feat: ${esc(o.feats[0])}</div>`;
+      else if(o.free) h+=`<label class="small">Bonus feat (choose one) ${ro?esc(c.occ.feat||'—'):`<select data-k="occ.feat"><option value="">Choose…</option>${o.feats.map(f=>`<option${c.occ.feat===f?' selected':''} title="${esc(fn(f))}">${esc(f)}</option>`).join('')}</select>`}</label>${c.occ.feat&&fn(c.occ.feat)?`<small class="fsum">${esc(fn(c.occ.feat))}</small>`:''}`;
+      else h+=`<div class="small">Must take one of these as a 1st-level feat: ${o.feats.map(f=>c.feats.includes(f)?`<b>${esc(f)} ✓</b>`:ro?esc(f):`<button class="cmini" data-addfeat="${esc(f)}">+ ${esc(f)}</button>`).join(' ')}</div>`; }
+    const nums=[o.w?`+${o.w} Wealth (add to your starting Wealth)`:'',o.rep?`+${o.rep} Reputation (added for you)`:''].filter(Boolean);
+    if(nums.length) h+=`<div class="small">${nums.join(' · ')}</div>`;
+    if(o.x&&o.x.length) h+=`<details class="small"><summary>Other occupation details</summary>${o.x.map(([k,v])=>`<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}</details>`;
+    h+='</div>'; }
+  return h+'</div>'; }
+function checklist(c,D){
+  const L=D.level, items=[], add=(k,t)=>items.push([k,t]), r=D.race, o=D.occ;
+  if(ABL.every(a=>n0(c.abil[a].s)===10)) add('todo','Set your six ability scores (before racial adjustments).');
+  if(!c.race) add('todo','Choose a race.'); else if(!r) add('warn',`“${esc(c.race)}” isn't a race the builder knows, so nothing is added for it.`);
+  if(!c.occupation) add('todo','Choose a starting occupation.'); else if(!o) add('warn',`“${esc(c.occupation)}” isn't an occupation the builder knows, so nothing is added for it.`);
+  if(r) for(const opts of r.bf||[]) if(opts.length>1&&!opts.includes(c.rf.feat)) add('todo','Choose your race\'s bonus feat.');
+  if(o){
+    if(o.sk&&c.occ.sk.length<(o.nsk||1)) add('todo',`Choose ${(o.nsk||1)-c.occ.sk.length} more class skill${(o.nsk||1)-c.occ.sk.length>1?'s':''} from your occupation.`);
+    if(o.free&&o.feats&&o.feats.length>1&&!o.feats.includes(c.occ.feat)) add('todo','Choose your occupation\'s bonus feat.');
+    if(!o.free&&o.feats&&!o.feats.some(f=>c.feats.includes(f))) add('warn',`${esc(o.n)} must take ${o.feats.map(esc).join(' or ')} at 1st level.`);
+    for(const [k,n] of o.psk||[]){ const m=k.match(/^(.+?) \((.+)\)$/); const rk=Math.max(0,...c.skills.filter(s=>m?s.n===m[1]&&(s.sub||'').toLowerCase()===m[2].toLowerCase():s.n===k).map(s=>n0(s.r)));
+      if(rk<n) add('warn',`${esc(o.n)} needs ${n} ranks in ${esc(k)} (you have ${rk}).`); }
+    if(o.age&&c.age!==''&&!isNaN(+c.age)&&+c.age<o.age) add('warn',`${esc(o.n)} requires age ${o.age} or older.`); }
+  if(L){ const allow=D.featGen+D.featCls, have=c.feats.length;
+    if(have<allow) add('todo',`Choose ${allow-have} more feat${allow-have>1?'s':''}: you get ${D.featGen} for your level${D.featCls?` and ${D.featCls} bonus feat${D.featCls>1?'s':''} from your class${c.classes.length>1?'es':''}`:''}. Bonus feats from race and occupation are extra.`);
+    else if(have>allow) add('warn',`You have ${have-allow} more feat${have-allow>1?'s':''} than your level allows (${D.featGen} for your level${D.featCls?` + ${D.featCls} class bonus feat${D.featCls>1?'s':''}`:''}). Some class bonus feats must come from the class's own list.`);
+    if(D.talents&&!String(c.talents||'').trim()) add('todo',`Your class levels give ${D.talents} talent${D.talents>1?'s':''}: write ${D.talents>1?'them':'it'} under “Talents and class abilities”.`);
+    const left=D.sp-D.spent; if(left>0) add('todo',`Spend ${left} more skill point${left>1?'s':''}.`); else if(left<0) add('warn',`You've spent ${-left} skill point${left<-1?'s':''} too many.`);
+    const over=c.skills.filter((s,i)=>D.sk[i].over).map(s=>s.n+(s.sub?` (${s.sub})`:'')); if(over.length) add('warn',`Too many ranks in ${esc(over.join(', '))}: the most is ${D.maxR} for class skills and ${D.maxX} for others.`);
+    if(c.hp.max===''||c.hp.max==null){ const cl0=BD.cls[(c.classes[0]||{}).c]; add('todo',`Fill in your hit points${cl0&&cl0.hd?` (1st level: ${cl0.hd} + Con modifier ${sgn(D.ab.con.e)})`:''}.`); }
+    const inc=Math.floor(L/4); if(inc) add('info',`You've earned ${inc} ability score increase${inc>1?'s':''} (+1 at 4th level and every 4 levels after). Add ${inc>1?'them':'it'} to your scores if you haven't.`);
+    if(typeof preCheck==='function'){ const ctx=charCtx(c); for(const f of c.feats){ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; if(!m||!m.pre) continue;
+      const bad=preCheck(m.pre,ctx).filter(x=>x.ok===false).map(x=>x.t); if(bad.length) add('warn',`${esc(m.n)} needs ${esc(bad.join(', '))}.`); } }
+    const gen=new Set([...c.feats,...bonusFeats(c).map(x=>x[0])].map(f=>(f.match(/^Genius Ninja \((.+)\)$/i)||[])[1]).filter(Boolean).map(x=>x.toLowerCase()));
+    for(const x of c.techs){ const t=techOf(x.id); if(!t) continue; const rk=parseInt(t.rank)||0, lim=L+(gen.has((t.category||'').toLowerCase())?1:0);
+      if(rk>lim) add('warn',`${esc(t.romaji)} is rank ${rk}; you can learn techniques up to rank ${lim} at your level.`); }
+    if(r&&r.la) add('info',`${esc(r.n)} has a level adjustment of +${r.la}: you need experience as if you were ${r.la} level${r.la>1?'s':''} higher.`);
+    if(D.sizeR&&n0(c.size)===D.sizeR) add('warn',`Your race's size modifier is now added for you; set “other size” under Defense back to 0 so it isn't counted twice.`); }
+  else add('todo','Pick a class and level.');
+  return items; }
 function sheetHTML(){
   const c=SH.c, ro=SH.ro;
   const clsOpts=k=>`<option value="">Other class (type its numbers)</option>`+BD.classes.map(x=>`<option value="${x.id}"${x.id===k.c?' selected':''}>${esc(x.n)}${x.t?'':' *'}</option>`).join('');
@@ -183,7 +260,7 @@ function sheetHTML(){
       <label>Level ${inp(`classes.${i}.lv`,k.lv,{num:1})}</label>
       ${custom?`<span class="cust">${['bab:Base attack','fort:Fort','ref:Ref','will:Will','def:Defense','rep:Reputation','sp:Skill pts/level'].map(s=>{const [f,l]=s.split(':');return `<label>${l} ${inp(`classes.${i}.${f}`,k[f],{num:1})}</label>`;}).join('')}<label class="wide">Class skills ${inp(`classes.${i}.cs`,k.cs,{ph:'Climb, Jump, …'})}</label>${cl?`<span class="muted">Type this class's totals for your level from <a class="x" href="#${cl.id}">its table</a>.</span>`:''}</span>`:''}
       ${!ro&&c.classes.length>1?`<button class="cmini" data-rmclass="${i}">Remove</button>`:''}${cl&&cl.s?`<small class="fsum csum">${esc(cl.s)}</small>`:''}</div>`; }).join('');
-  const abilRows=ABL.map(a=>`<tr><th>${AB3[a].toUpperCase()}<small>${ABFULL[a]}</small></th><td>${inp(`abil.${a}.s`,c.abil[a].s,{num:1})}</td><td>${out('m.'+a,'big')}</td><td>${inp(`abil.${a}.t`,c.abil[a].t,{num:1})}</td><td>${out('tm.'+a)}</td></tr>`).join('');
+  const abilRows=ABL.map(a=>`<tr><th>${AB3[a].toUpperCase()}<small>${ABFULL[a]}</small></th><td>${inp(`abil.${a}.s`,c.abil[a].s,{num:1})}</td><td>${out('ra.'+a)}</td><td>${out('m.'+a,'big')}</td><td>${inp(`abil.${a}.t`,c.abil[a].t,{num:1})}</td><td>${out('tm.'+a)}</td></tr>`).join('');
   const saveRow=(k,nm,a)=>`<tr><th>${nm}<small>${ABFULL[a]}</small></th><td>${out('sv.'+k,'big')}${out('fx.sv.'+k,'fxb')}</td><td>= ${out('bs.'+k)}</td><td>+ ${out('sa.'+k)}</td><td>+ ${inp('saves.'+k,c.saves[k],{num:1})}</td></tr>`;
   const skillRows=c.skills.map((s,i)=>{ const meta=BD.sk[s.n]||{ab:'None',h:'#chapter-skills'};
     return `<tr data-i="${i}"><td class="cs">${ro?`<span data-o="sk.${i}.cls"></span>`:`<input type="checkbox" data-cs="${i}" title="Class skill (ticked automatically from your classes; click to override)">`}</td>
@@ -197,7 +274,7 @@ function sheetHTML(){
       <td>${ro?esc(['—','1','2','3','4','5'][n0(x.m)]):`<select data-k="techs.${i}.m">${[0,1,2,3,4,5].map(m=>`<option value="${m}"${n0(x.m)===m?' selected':''}>${m?m+(m===5?' (mastered)':''):'—'}</option>`).join('')}</select>`}</td>${ro?'':`<td><button class="cmini" data-rmtech="${i}">×</button></td>`}</tr>`; }).join('');
   const gear=c.gear.map((g,i)=>`<div class="grow">${inp(`gear.${i}.item`,g.item,{ph:'Item'})}${inp(`gear.${i}.wt`,g.wt,{ph:'Wt.',cls:'wt'})}${ro?'':`<button class="cmini" data-rmgear="${i}">×</button>`}</div>`).join('');
   const occ=BD.occupations.find(o=>o.n.toLowerCase()===(c.occupation||'').toLowerCase()), race=BD.races.find(o=>o.n.toLowerCase()===(c.race||'').toLowerCase());
-  return `
+  return `${ro?'':`<section class="sbox ckbox"><h4>Checklist <span class="muted small">what's left to do</span></h4><div data-ck></div></section>`}
   <datalist id="dlOcc">${BD.occupations.map(o=>`<option value="${esc(o.n)}">`).join('')}</datalist>
   <datalist id="dlRace">${BD.races.map(o=>`<option value="${esc(o.n)}">`).join('')}</datalist>
   <section class="sbox"><h4>Character</h4><div class="g4">
@@ -205,11 +282,12 @@ function sheetHTML(){
     <label>Starting occupation ${occ?`<a class="x" href="${occ.h}">↗</a>`:''}${ro?'':`<button class="cmini pkinl" data-pick="occupation:char">Browse</button>`}${inp('occupation',c.occupation,{list:'dlOcc'})}${occ&&occ.s?`<small class="fsum">${esc(occ.s)}</small>`:''}</label><label>Race ${race?`<a class="x" href="${race.h}">↗</a>`:''}${ro?'':`<button class="cmini pkinl" data-pick="race:char">Browse</button>`}${inp('race',c.race,{list:'dlRace'})}${race&&race.f?`<small class="fsum">${esc(race.f.filter(x=>x[0]!=='Size').map(x=>x[1]).join(' · '))}</small>`:''}</label>
     <label>Experience points${inp('xp',c.xp,{num:1})}</label><label>Character level ${out('level','big')}</label></div>
     <div class="g7">${['age','gender','height','weight','eyes','hair','skin'].map(f=>`<label>${f[0].toUpperCase()+f.slice(1)}${inp(f,c[f])}</label>`).join('')}</div>
+    ${originHTML(c,ro)}
     <h5>Classes and levels</h5>${classRows}${ro?'':`<button class="cmini" id="addClass">+ Add a class</button>
     <p class="muted small">For a class that isn't in the list, pick <i>Other class</i> and type its numbers from its table.</p>`}</section>
   <div class="scols">
-  <section class="sbox"><h4>Abilities</h4><table class="st abil"><tr><td></td><th>Score</th><th>Modifier</th><th>Temp score</th><th>Temp mod</th></tr>${abilRows}</table>
-    <p class="muted small">Modifier = (score − 10) ÷ 2, rounded down. A temporary score, if filled in, is used instead everywhere else.</p></section>
+  <section class="sbox"><h4>Abilities</h4><table class="st abil"><tr><td></td><th>Score</th><th title="Added by your race">Race</th><th>Modifier</th><th>Temp score</th><th>Temp mod</th></tr>${abilRows}</table>
+    <p class="muted small">Type your score before racial adjustments; the race column is added for you. Modifier = (score + race − 10) ÷ 2, rounded down. A temporary score, if filled in, is used instead everywhere else.</p></section>
   <section class="sbox"><h4>Vitals</h4><div class="g3">
     <label>Hit points (total)${inp('hp.max',c.hp.max,{num:1})}</label><label>Current HP${inp('hp.cur',c.hp.cur,{num:1})}</label><span class="hint" data-o="hphint"></span>
     <label>Chakra pool ${out('chakra','big')}${out('fx.chakra','fxb')}</label><label>Current chakra${inp('chakra.cur',c.chakra.cur,{num:1})}</label><label>Bonus chakra${inp('chakra.misc',c.chakra.misc,{num:1})}</label>
@@ -217,12 +295,12 @@ function sheetHTML(){
     <p class="muted small"><a class="x" href="#chakra">Chakra</a>: pool = 2 per level, doubled at 1st level, + Con modifier × level; reserve = 2 per level.</p></section>
   </div>
   <section class="sbox"><h4>Defense, initiative and attacks</h4>
-    <div class="eq"><b>Defense</b> ${out('def','big')} = 10 + ${out('cdef')}<small>class</small> + ${inp('def.equip',c.def.equip,{num:1})}<small>equipment</small> + ${out('dexdef')}<small>Dex</small> + ${inp('size',c.size,{num:1})}<small>size</small> + ${inp('def.misc1',c.def.misc1,{num:1})}<small>misc</small> + ${inp('def.misc2',c.def.misc2,{num:1})}<small>misc</small> &nbsp; <b>Touch</b> ${out('touch','big')} <b>Flat-footed</b> ${out('flat','big')}</div>
+    <div class="eq"><b>Defense</b> ${out('def','big')} = 10 + ${out('cdef')}<small>class</small> + ${inp('def.equip',c.def.equip,{num:1})}<small>equipment</small> + ${out('dexdef')}<small>Dex</small> + ${out('szr')}<small>size</small> + ${out('natr')}<small>natural</small> + ${inp('size',c.size,{num:1})}<small>other size</small> + ${inp('def.misc1',c.def.misc1,{num:1})}<small>misc</small> + ${inp('def.misc2',c.def.misc2,{num:1})}<small>misc</small> &nbsp; <b>Touch</b> ${out('touch','big')} <b>Flat-footed</b> ${out('flat','big')}</div>
     <div class="eq"><b>Initiative</b> ${out('init','big')}${out('fx.init','fxb')} = ${out('m.dex')}<small>Dex</small> + ${inp('initMisc',c.initMisc,{num:1})}<small>misc</small> &nbsp; <b>Base attack</b> ${out('bab','big')} &nbsp; <b>Speed</b> ${inp('speed',c.speed,{num:1})} ft.</div>
     <div class="eq"><b>Melee</b> ${out('melee','big')} = ${out('bab1')}<small>base attack</small> + ${out('m.str')}<small>Str</small> + ${out('sz1')}<small>size</small> + ${inp('atk.melee',c.atk.melee,{num:1})}<small>misc</small></div>
     <div class="eq"><b>Ranged</b> ${out('ranged','big')} = ${out('bab2')}<small>base attack</small> + ${out('m.dex')}<small>Dex</small> + ${out('sz2')}<small>size</small> + ${inp('atk.ranged',c.atk.ranged,{num:1})}<small>misc</small></div>
     <table class="st saves"><tr><td></td><th>Total</th><th>Base</th><th>Ability</th><th>Misc</th></tr>${saveRow('fort','Fortitude','con')}${saveRow('ref','Reflex','dex')}${saveRow('will','Will','wis')}</table>
-    <div class="g4"><label>Reputation ${out('rep','big')}${out('fx.rep','fxb')}</label><label>Reputation misc${inp('repMisc',c.repMisc,{num:1})}</label><label>Action points${inp('ap',c.ap,{num:1})}</label><label>Wealth bonus${inp('wealth',c.wealth,{num:1})}</label></div></section>
+    <div class="g4"><label>Reputation ${out('rep','big')}${out('fx.rep','fxb')}</label><label>Reputation misc${inp('repMisc',c.repMisc,{num:1})}</label><label>Action points${inp('ap',c.ap,{num:1})}</label><label>Wealth bonus${inp('wealth',c.wealth,{num:1})}${occ&&occ.w?`<small class="fsum">Starting Wealth includes +${occ.w} from ${esc(occ.n)}</small>`:''}</label></div></section>
   <section class="sbox"><h4>Skills <span class="muted small" data-o="sphint"></span></h4>
     <div class="tw"><table class="st skills"><tr><th title="Class skill">Class</th><th>Skill</th><th>Key</th><th>Total</th><th>Ranks</th><th>Ability</th><th>Misc</th></tr>${skillRows}</table></div>
     <p class="muted small">● trained only (needs 1 rank). * armor penalty applies. A class skill costs 1 skill point per rank (max ${'<output data-o="maxr"></output>'}); any other costs 2 points per rank (max <output data-o="maxx"></output>). See <a class="x" href="#chapter-skills">Skills</a>.</p></section>
@@ -230,7 +308,7 @@ function sheetHTML(){
     <div class="wpn"><div class="g6">${[['name','Armor','w2'],['type','Type'],['equip','Equipment bonus'],['pen','Armor penalty'],['maxdex','Max Dex'],['speed','Speed'],['weight','Weight'],['size','Size'],['props','Special properties','w2']].map(([f,l,cl])=>`<label${cl?` class="${cl}"`:''}>${l}${inp('armor.'+f,ar[f],{num:['pen','maxdex'].includes(f)})}</label>`).join('')}</div>
     <p class="muted small">Copy the armor's equipment bonus into Defense above. Max Dex caps the Dexterity bonus to Defense; the armor penalty is applied to skills marked *.</p></div></section>
   <section class="sbox"><h4>Feats, talents and special abilities</h4>
-    <ul class="flist">${featList||'<li class="muted">No feats yet.</li>'}</ul><div class="fxbox" data-fxlist></div>
+    <ul class="flist">${featList||(bonusFeats(c).length?'':'<li class="muted">No feats yet.</li>')}${bonusFeats(c).map(([f,w])=>{ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; return `<li class="bonusf">${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)} <span class="pkcat">bonus feat from ${w}</span>${featSum(f)}</li>`; }).join('')}</ul><div class="fxbox" data-fxlist></div>
     ${ro?'':`<datalist id="dlFeat">${BD.feats.map(f=>`<option value="${esc(f.n)}">`).join('')}</datalist><div class="addrow"><button class="cbtn pkopen-btn" data-pick="feat:char">Browse feats…</button><input id="featIn" list="dlFeat" placeholder="…or type a feat name"><button class="cmini" id="addFeat">Add</button></div>`}
     <div class="g2"><label>Talents and class abilities${inp('talents',c.talents,{area:1})}</label><label>Special abilities${inp('special',c.special,{area:1})}</label></div></section>
   <section class="sbox"><h4>Techniques</h4>
@@ -248,11 +326,11 @@ function sheetHTML(){
 }
 function refresh(){ // recompute every derived number on the sheet
   const c=SH.c, D=calc(c), set=(k,v)=>{ SH.el.querySelectorAll(`[data-o="${CSS.escape(k)}"]`).forEach(o=>o.textContent=v); };
-  for(const a of ABL){ set('m.'+a,sgn(D.ab[a].m)); set('tm.'+a,D.ab[a].tm==null?'':sgn(D.ab[a].tm)); }
+  for(const a of ABL){ set('ra.'+a,D.ab[a].r?sgn(D.ab[a].r):''); set('m.'+a,sgn(D.ab[a].m)); set('tm.'+a,D.ab[a].tm==null?'':sgn(D.ab[a].tm)); }
   set('level',D.level); set('chakra',D.chakra); set('reserve',D.reserve);
   const cl0=BD.cls[(c.classes[0]||{}).c]; set('hphint',cl0&&cl0.hd?`1st level: ${cl0.hd} + Con modifier (${sgn(D.ab.con.e)}). Each later level: roll the class's Hit Die + Con modifier.`:'');
   set('def',D.def); set('cdef',sgn(D.cdef)); set('dexdef',sgn(D.dexDef)); set('touch',D.touch); set('flat',D.flat);
-  set('init',sgn(D.init)); set('bab',D.babStr); set('bab1',sgn(D.bab)); set('bab2',sgn(D.bab)); set('sz1',sgn(n0(c.size))); set('sz2',sgn(n0(c.size)));
+  set('init',sgn(D.init)); set('bab',D.babStr); set('bab1',sgn(D.bab)); set('bab2',sgn(D.bab)); set('sz1',sgn(D.size)); set('sz2',sgn(D.size)); set('szr',sgn(D.sizeR)); set('natr',sgn(D.nat));
   set('melee',sgn(D.melee)); set('ranged',sgn(D.ranged));
   for(const k of ['fort','ref','will']){ set('sv.'+k,sgn(D.saves[k])); set('bs.'+k,sgn(D[k])); set('sa.'+k,sgn(D.ab[{fort:'con',ref:'dex',will:'wis'}[k]].e)); }
   set('rep',sgn(D.repTot)); set('maxr',D.maxR); set('maxx',D.maxX);
@@ -260,6 +338,8 @@ function refresh(){ // recompute every derived number on the sheet
   D.sk.forEach((s,i)=>{ set(`sk.${i}.tot`,s.untr?'—':sgn(s.tot)); set(`sk.${i}.am`,sgn(s.am)); set(`sk.${i}.cls`,s.cls?'✓':'');
     const row=SH.el.querySelector(`tr[data-i="${i}"]`); if(row){ row.classList.toggle('over',s.over); row.classList.toggle('iscs',s.cls); const cb=row.querySelector('[data-cs]'); if(cb) cb.checked=s.cls; } });
   for(const [t] of TTYPES){ set('lb.'+t,sgn(D.learn[t])); set('dc.'+t,sgn(D.dc[t])); }
+  const ck=SH.el.querySelector('[data-ck]'); if(ck){ const it=checklist(c,D);
+    ck.innerHTML=it.length?`<ul class="cklist">${it.map(([k,t])=>`<li class="ck-${k}">${{todo:'○',warn:'⚠',info:'ℹ'}[k]} ${t}</li>`).join('')}</ul>`:'<p class="ck-ok">✓ Everything the builder can check is done.</p>'; }
   // where feat bonuses went
   const FX=D.fx, agg=a=>{ const m=new Map(); (a||[]).forEach(([n,f])=>m.set(f,(m.get(f)||0)+n)); return [...m].map(([f,n])=>[n,f]); }, tag=a=>a&&a.length?agg(a).map(([n,f])=>`${sgn(n)} ${f}`).join(', '):'';
   D.sk.forEach((s,i)=>set(`sk.${i}.fx`,s.fb?`incl. ${tag(s.fl)}`:''));
@@ -300,7 +380,7 @@ function openSheet(c,{ro=false,src='mine'}={}){
   SH.el.addEventListener('change',e=>{ const t=e.target;
     if(t.dataset.cs!=null){ const s=SH.c.skills[+t.dataset.cs], auto=calc(SH.c).cs.has(s.n); s.cs=t.checked===auto?null:t.checked; refresh(); persist(); }
     else if(t.dataset.k&&t.tagName==='SELECT'){ setP(SH.c,t.dataset.k,t.value); drawSheet(); persist(); }
-    else if(t.dataset.k&&(t.dataset.k==='occupation'||t.dataset.k==='race')){ drawSheet(); } });
+    else if(t.dataset.k&&(t.dataset.k==='occupation'||t.dataset.k==='race')){ drawSheet(); persist(); } });
   SH.el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const c=SH.c, d=b.dataset;
     if(b.id==='addClass') c.classes.push({c:'',lv:1});
     else if(d.rmclass!=null) c.classes.splice(+d.rmclass,1);
@@ -310,6 +390,8 @@ function openSheet(c,{ro=false,src='mine'}={}){
     else if(d.addsk!=null){ const s=c.skills[+d.addsk]; c.skills.splice(+d.addsk+1,0,{n:s.n,sub:'',r:'',m:''}); }
     else if(b.id==='addFeat'){ const f=$('#featIn').value.trim(); if(!f) return; const m=BD.ft[f.toLowerCase()]; c.feats.push(m?m.n:f); }
     else if(d.rmfeat!=null) c.feats.splice(+d.rmfeat,1);
+    else if(d.occsk!=null){ const i=c.occ.sk.indexOf(d.occsk); if(i>=0) c.occ.sk.splice(i,1); else c.occ.sk.push(d.occsk); }
+    else if(d.addfeat!=null){ if(!c.feats.includes(d.addfeat)) c.feats.push(d.addfeat); }
     else if(b.id==='addTech'){ const t=techByName($('#techIn').value); if(!t){ $('#techIn').classList.add('bad'); return; } if(!c.techs.some(x=>x.id===t.id)) c.techs.push({id:t.id,m:0}); }
     else if(d.rmtech!=null) c.techs.splice(+d.rmtech,1);
     else return;

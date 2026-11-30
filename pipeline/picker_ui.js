@@ -44,7 +44,9 @@ function techItems(){ const segT=x=>Array.isArray(x)?x.map(s=>s[1]).join(''):Str
     return {n:t.romaji,sub:t.english||'',key:t.id,s:shortTxt(b,180),cats:[t.category||'Other'],rank:parseInt(t.rank)||0,
       facts:[['Rank',f.Rank||t.rank],['Chakra',f['Chakra Cost']],['Time',f.Time],['Learn DC',f['Learn DC']],['Perform',f['Perform requirements']]].filter(x=>x[1]),
       line:t.typeline||'',h:'#'+t.id,tech:t}; }); }
-function listItems(arr,cat){ return arr.map(o=>({n:o.n,key:o.n,s:o.s||'',facts:o.f||[],cats:[cat(o)],src:o.src,h:o.h})); }
+function occFacts(o){ return [o.age?['Age',o.age+'+']:null,o.sk?['Class skills',`choose ${o.nsk||1} of ${o.sk.length}`]:null,
+  o.feats?['Bonus feat',o.feats.length===1?o.feats[0]:`choose 1 of ${o.feats.length}`]:null,o.w?['Wealth','+'+o.w]:null,o.rep?['Reputation','+'+o.rep]:null].filter(Boolean); }
+function listItems(arr,cat){ return arr.map(o=>({n:o.n,key:o.n,s:o.s||'',facts:o.f||(o.sk||o.feats?occFacts(o):[]),cats:[cat(o)],src:o.src,h:o.h})); }
 function shortTxt(t,n){ t=(t||'').replace(/\s+/g,' ').trim(); const m=t.match(new RegExp('^(.{30,'+n+'}?[.!?])(\\s|$)')); return m?m[1]:t.length<=n?t:t.slice(0,n).replace(/\s\S*$/,'')+'…'; }
 
 // ---- the window
@@ -118,7 +120,7 @@ function pickTech(target){ const isC=target==='char', obj=isC?SH.c:NP.n;
 }
 function pickOne(kind,target){ const isC=target==='char', obj=isC?SH.c:NP.n;
   const arr=kind==='race'?BD.races:BD.occupations;
-  const cat=kind==='race'?(o=>/^Human/.test(o.n)?'Human':'Nonhuman'):(o=>o.h.startsWith('#chapter-starting')?'Starting occupations':'Shinobi clans');
+  const cat=kind==='race'?(o=>/^Human/.test(o.n)?'Human':'Nonhuman'):(o=>/Clan/.test(o.n)?'Shinobi clans':'Starting occupations');
   openPicker({title:kind==='race'?'Choose a race':'Choose a starting occupation', items:listItems(arr,cat), verb:'Choose', have:new Set([obj[kind==='race'?'race':'occupation']]),
     note:kind==='race'?'Your race sets ability adjustments, size and speed.':'Your occupation gives a few extra class skills, a feat or bonus, and sometimes a prerequisite such as age.',
     onPick:i=>{ obj[kind==='race'?'race':'occupation']=i.n; closePicker(); }, onClose:()=>{ if(isC){ drawSheet(); persist(); } else { npcDraw(); npcPersist(); } }});
