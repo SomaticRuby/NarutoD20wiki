@@ -226,5 +226,5 @@ async function showImport(){
     $('#impList').innerHTML=L.slice(0,300).map(({x,i,ty})=>`<li><a class="x" href="#" data-imp="${i}"><b>${esc(x.n)}</b></a><span>CR ${esc(x.cr)} · ${esc(ty)} · ${esc(x.src)}</span><a class="cmini" href="#${esc(x.pid)}" target="_blank" rel="noopener">Book page</a></li>`).join('')||'<li class="muted">No matches.</li>'; };
   $('#impQ').oninput=draw; $('#impSrc').onchange=draw; draw(); $('#impQ').focus();
   $('#impList').onclick=e=>{ const a=e.target.closest('[data-imp]'); if(!a) return; e.preventDefault(); const x=P[+a.dataset.imp];
-    try{ const n=parseStatblock(x.t); n.from={pid:x.pid,src:x.src,name:x.n}; openFromNpc(n); }catch(err){ a.closest('li').insertAdjacentHTML('beforeend','<span class="muted small">Could not read this one.</span>'); } };
+    try{ const n=parseStatblock(x.t); n.from={pid:x.pid,src:x.src,name:x.n}; const ab=typeof abilitiesFor==='function'?abilitiesFor(x.pid,x.n):[]; if(ab.length) n.notes=[ab.join('\n'),n.notes].filter(Boolean).join('\n'); openFromNpc(n); }catch(err){ a.closest('li').insertAdjacentHTML('beforeend','<span class="muted small">Could not read this one.</span>'); } };
 }

@@ -25,7 +25,7 @@ The builder's code lives in `pipeline/builder_ui.js` and `pipeline/builder_ui.cs
 Race entries and statblocks are drawn from the normal page text when a page is shown (`pipeline/blocks_ui.js` and `blocks_ui.css`, injected by `inject_npc.py`). The page data is not changed.
 
 - A run of "Label: text" paragraphs that describes a race (size, ability modifiers, speed and so on) becomes a trait card: quick-fact tiles, colour-coded ability modifiers, a two-column list of traits and a language strip. A page with three or more races gets a comparison table at the top.
-- A statblock in either book format becomes a statblock card with Defense, Offense, Statistics, Gear and Ecology sections. Each card has an "Open in the NPC builder" button.
+- A statblock in either book format becomes a statblock card with Defense, Offense, Statistics, Gear and Ecology sections. Each card has an "Open in the NPC builder" button. A creature's ability paragraphs ("Improved Grab (Ex): …", racial skill notes and the like) are moved into a Special abilities section of the card they belong to, so they print with it and are copied into the NPC builder's notes. Abilities written before a statblock (Creatures Compendium style, under Combat) apply to every statblock that follows until new abilities appear; abilities written straight after a core-book statblock belong to that statblock only.
 
 ## NPC builder
 

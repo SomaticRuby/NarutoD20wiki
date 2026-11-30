@@ -36,3 +36,4 @@
 .sbabl b{display:block;font-size:15px}.sbabl i{font-style:normal;font-size:12px;color:var(--muted)}
 .sbfoot{padding:6px 14px 4px;text-align:right}
 @media print{.sbfoot{display:none}}
+.sbab{margin:3px 0 6px}.sbab.cont{margin-top:-2px}

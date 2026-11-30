@@ -291,6 +291,7 @@ tr:last-child td{border-bottom:none}
 .sbabl b{display:block;font-size:15px}.sbabl i{font-style:normal;font-size:12px;color:var(--muted)}
 .sbfoot{padding:6px 14px 4px;text-align:right}
 @media print{.sbfoot{display:none}}
+.sbab{margin:3px 0 6px}.sbab.cont{margin-top:-2px}
 /*END-NPC-CSS*/
 .asidebox{background:var(--aside);border-left:3px solid var(--accent);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:14px}
 .hl{animation:hl 2.2s ease-out}
@@ -1806,7 +1807,7 @@ async function showImport(){
     $('#impList').innerHTML=L.slice(0,300).map(({x,i,ty})=>`<li><a class="x" href="#" data-imp="${i}"><b>${esc(x.n)}</b></a><span>CR ${esc(x.cr)} · ${esc(ty)} · ${esc(x.src)}</span><a class="cmini" href="#${esc(x.pid)}" target="_blank" rel="noopener">Book page</a></li>`).join('')||'<li class="muted">No matches.</li>'; };
   $('#impQ').oninput=draw; $('#impSrc').onchange=draw; draw(); $('#impQ').focus();
   $('#impList').onclick=e=>{ const a=e.target.closest('[data-imp]'); if(!a) return; e.preventDefault(); const x=P[+a.dataset.imp];
-    try{ const n=parseStatblock(x.t); n.from={pid:x.pid,src:x.src,name:x.n}; openFromNpc(n); }catch(err){ a.closest('li').insertAdjacentHTML('beforeend','<span class="muted small">Could not read this one.</span>'); } };
+    try{ const n=parseStatblock(x.t); n.from={pid:x.pid,src:x.src,name:x.n}; const ab=typeof abilitiesFor==='function'?abilitiesFor(x.pid,x.n):[]; if(ab.length) n.notes=[ab.join('\n'),n.notes].filter(Boolean).join('\n'); openFromNpc(n); }catch(err){ a.closest('li').insertAdjacentHTML('beforeend','<span class="muted small">Could not read this one.</span>'); } };
 }
 
 // ---- race trait cards and statblock cards: render-time layouts for runs of book paragraphs
@@ -1932,14 +1933,18 @@ function statFromBlocks(blocks,i){ // returns {kind,name,cr,head,fields,next} or
       if(k===0&&!SB_KEY_RE.test(t)){ const [ty,...rest]=t.split(/;\s*/); typeLine=ty; const off=ty.length; const tail=t.slice(off).replace(/^;\s*/,''); if(tail) fieldsFromSegs(sliceSegs(p.segs,t.length-tail.length,t.length),fields); }
       else fieldsFromSegs(p.segs,fields); });
     return {name:m[1],cr:m[2],type:typeLine,fields,next:j,id:b.id,hlvl:b.lvl}; }
-  if(b.t==='p'){ const t=segText(b.segs);
+  if(b.t==='p'){ let t=segText(b.segs), segs0=b.segs, k0=i+1;
+    // the PDF sometimes breaks one statblock line into two paragraphs: stitch them back
+    if(/\bCR [\d/½]+;/.test(t)) while(k0<blocks.length&&blocks[k0].t==='p'&&!/\.\s*$/.test(t)){ const nt=segText(blocks[k0].segs);
+      if(!/^[-–+\d]|^(?:Atk|Full Atk|FS|Reach|SQ|SA|AL|SV|AP|CP|Rep|Str|Dex|Con|Int|Wis|Cha|Init|Spd|Defense|BAB|Grap|hp|Mas)\b/.test(nt)) break;
+      segs0=[...segs0,['',' '],...blocks[k0].segs]; t=t+' '+nt; k0++; }
     const cm=t.match(/^(?:([^;:]{1,90}?):\s*)?([^;]{0,160};\s*)?CR ([\d/½]+);\s*/);
     if(!cm||!/;\s*HD /.test(t)||!/\bhp \d/.test(t)) return null;
     const name=cm[1]||'', cls=(cm[2]||'').replace(/;\s*$/,''), cr=cm[3]; let type='';
-    const fields=[]; if(cls) fields.push({k:'Classes',text:cls,segs:tidySegs(sliceSegs(b.segs,(cm[1]?cm[0].indexOf(cm[2]):0),(cm[1]?cm[0].indexOf(cm[2]):0)+cls.length))});
-    fieldsFromSegs(sliceSegs(b.segs,cm[0].length,t.length),fields);
+    const fields=[]; if(cls) fields.push({k:'Classes',text:cls,segs:tidySegs(sliceSegs(segs0,(cm[1]?cm[0].indexOf(cm[2]):0),(cm[1]?cm[0].indexOf(cm[2]):0)+cls.length))});
+    fieldsFromSegs(sliceSegs(segs0,cm[0].length,t.length),fields);
     const ti=fields.findIndex(x=>!x.k); if(ti>=0&&ti<=1){ type=fields[ti].text; fields.splice(ti,1); }
-    let j=i+1;
+    let j=k0;
     while(j<blocks.length&&blocks[j].t==='p'){ const tt=segText(blocks[j].segs);
       if(!/^(Occupation|Skills|Feats|Talents?(?: \([^)]*\))?|Techniques Known|Equipment|Possessions|Special Attacks?|Special Qualities|Languages?|Bonus Feats?|Allegiances?|Wealth)\b[^:]{0,40}:/.test(tt)) break;
       fieldsFromSegs(blocks[j].segs,fields); j++; }
@@ -1948,7 +1953,7 @@ function statFromBlocks(blocks,i){ // returns {kind,name,cr,head,fields,next} or
 function abilBoxes(text){ const o={}; for(const m of text.matchAll(/\b(Str|Dex|Con|Int|Wis|Cha)\s+(—|-|–|\d+)/g)) o[m[1].toLowerCase()]=m[2];
   return `<div class="sbabl">${ABL6.map(([k,l])=>{ const v=o[k]; const n=v&&/\d/.test(v)?+v:null; const mod=n==null?'':sgnN(Math.floor((n-10)/2));
     return `<div><span>${l}</span><b>${v==null?'?':/\d/.test(v)?v:'—'}</b><i>${mod}</i></div>`; }).join('')}</div>`; }
-function statCardHTML(s,pageTitle,lastHead){
+function statCardHTML(s,pageTitle,lastHead,abil){
   const F={}; for(const f of s.fields){ (F[f.k]=F[f.k]||[]).push(f); }
   const val=k=>(F[k]||[]).map(f=>segsHTML(f.segs)).join('; ');
   const txt=k=>(F[k]||[]).map(f=>f.text).join('; ');
@@ -1966,16 +1971,59 @@ function statCardHTML(s,pageTitle,lastHead){
   return `<div class="statcard"${s.id?` id="${esc(s.id)}"`:''}><div class="sbtop"><span class="sbname">${esc(NU(name))}</span><span class="sbcr">CR ${esc(s.cr)}</span></div>
     <div class="sbtype">${esc(s.type||'')}${F.AL?` · <i>Allegiance:</i> ${val('AL')}`:''}</div>${cls}
     <div class="sbpills">${pills}</div>
-    ${sec('Defense',sect.d)}${sec('Offense',sect.o)}${sec('Statistics',sect.s.filter(r=>r.k!=='AL'))}${sec('Gear',sect.g)}${sec('Ecology',sect.e)}${other.length?sec('Other',other):''}
+    ${sec('Defense',sect.d)}${sec('Offense',sect.o)}${sec('Statistics',sect.s.filter(r=>r.k!=='AL'))}${sec('Gear',sect.g)}${sec('Ecology',sect.e)}${other.length?sec('Other',other):''}${abil&&abil.length?`<div class="sbsec"><div class="sbh">Special abilities</div>${abil.map(b=>`<p class="sbab${isAbil(b)?'':' cont'}">${segsHTML(b.segs)}</p>`).join('')}</div>`:''}
     <div class="sbfoot"><button class="cmini" data-sbnpc="${esc(name)}" title="Copy this statblock into the NPC builder, where you can add feats and change it">Open in the NPC builder</button></div></div>`;
 }
+// ---------- creature abilities ("Improved Grab (Ex): …") move into the statblock card they belong to
+const ABIL_RE=/^\s*([A-Z][A-Za-z'’\-/ ,]{1,50}?)\s*(?:\((?:Ex|Su|Sp)\))?\s*:\s/;
+const NOT_ABIL=/^(Type|Size|Ability Modifiers?|Base Speed|Level Adjustment|Challenge Rating|Elemental Affinity|Free Language Skills|Other Languages|Racial Hit Dice|Racial Skills|Racial Feats|Requirements|Prerequisites?|Occupation|Feats|Talents?|Techniques(?: Known)?|Equipment|Possessions|Note|Advancement)$/i;
+function isAbil(b){ if(!b||b.t!=='p'||!b.segs||!b.segs.length||!(b.segs[0][0]||'').includes('B')) return false;
+  const t=segText(b.segs), m=t.match(ABIL_RE); if(!m||/\bCR [\d/½—-]+;/.test(t)) return false;
+  if(/\((Ex|Su|Sp)\)\s*:/.test(t.slice(0,m[0].length+2))) return true;
+  return !NOT_ABIL.test(m[1].trim()); }
+function abilityPlan(x){
+  const B=x.b, stats=[];
+  for(let i=0;i<B.length;i++){ const s=statFromBlocks(B,i); if(s){ stats.push({start:i,end:s.next}); i=s.next-1; } }
+  if(!stats.length) return null;
+  const take=new Set(), give={}; let prevEnd=0, group=[];
+  const runAfter=from=>{ const out=[]; let j=from;
+    while(j<B.length){ if(isAbil(B[j])){ out.push(j); j++; continue; }
+      if(out.length&&B[j].t==='p'&&isAbil(B[j+1])&&!statFromBlocks(B,j)){ out.push(j); j++; continue; } break; }
+    return out; };
+  stats.forEach((s,k)=>{
+    // abilities written before the statblock, after the last heading that isn't another statblock
+    let lastHead=-1, sawHead=false; const win=[];
+    for(let j=prevEnd;j<s.start;j++){ const b=B[j];
+      if(b.t==='h'){ lastHead=j; sawHead=true; win.length=0; continue; }
+      const r=raceRun(B,j); if(r){ j=r.next-1; win.length=0; continue; }
+      if(isAbil(b)) win.push(j);
+      else if(win.length&&b.t==='p'&&(isAbil(B[j+1])||j+1===s.start)) win.push(j); }
+    if(win.length) group=win; else if(sawHead) group=[];
+    const after=runAfter(s.end);
+    give[s.start]=[...group,...after]; group.forEach(j=>take.add(j)); after.forEach(j=>take.add(j));
+    prevEnd=after.length?after[after.length-1]+1:s.end;
+    if(after.length&&!win.length) group=[];
+  });
+  return {take,give};
+}
+function abilitiesFor(pid,name){ // ability text for one statblock, for the NPC builder's notes
+  const x=(typeof P!=='undefined'&&P||[]).find(p=>p.id===pid); if(!x) return [];
+  const pl=abilityPlan(x); if(!pl) return [];
+  const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); let head=x.t, best=null;
+  for(let j=0;j<x.b.length;j++){ const b=x.b[j]; const s=statFromBlocks(x.b,j);
+    if(s){ const nm=s.name||head; if(!best||norm(nm)===norm(name)) best={j,hit:norm(nm)===norm(name)}; if(best.hit) break; j=s.next-1; continue; }
+    if(b.t==='h') head=b.text; }
+  return best?(pl.give[best.j]||[]).map(j=>segText(x.b[j].segs).trim()):[]; }
 function blockGroup(x,i,ctx){ // called by showPage for each block; returns {html,next} when a run is replaced
   const b=x.b[i];
   if(i===0&&!ctx.didTable){ ctx.didTable=true; const t=raceTable(x); if(t) ctx.pre=t; }
-  if(b.t==='h'){ const s=statFromBlocks(x.b,i); if(s) return {html:statCardHTML(s,x.t,ctx.head),next:s.next,raw:s}; ctx.head=b.text;
+  if(i===0&&!ctx.plan){ ctx.plan=abilityPlan(x)||{take:new Set(),give:{}}; }
+  if(ctx.plan.take.has(i)) return {html:'',next:i+1};
+  const card=s=>{ const ab=(ctx.plan.give[i]||[]).map(j=>x.b[j]); return statCardHTML(s,x.t,ctx.head,ab); };
+  if(b.t==='h'){ const s=statFromBlocks(x.b,i); if(s) return {html:card(s),next:s.next,raw:s}; ctx.head=b.text;
     if(ctx.pre&&(raceRun(x.b,i+1)||raceRun(x.b,i+2))){ const p=ctx.pre; ctx.pre=''; return {pre:p}; } return null; }
   if(b.t==='p'){
-    const s=statFromBlocks(x.b,i); if(s) return {html:statCardHTML(s,x.t,ctx.head),next:s.next,raw:s};
+    const s=statFromBlocks(x.b,i); if(s) return {html:card(s),next:s.next,raw:s};
     const r=raceRun(x.b,i); if(r) return {html:raceCardHTML(r),next:r.next};
   }
   return null; }
@@ -1985,7 +2033,9 @@ document.addEventListener('click',e=>{ const a=e.target.closest('[data-sbnpc]');
   Promise.all([presetsLoad(),bdLoad()]).then(([P])=>{ const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
     const x=P.find(p=>p.pid===pid&&norm(p.n)===norm(nm))||P.find(p=>norm(p.n)===norm(nm))||P.find(p=>p.pid===pid);
     if(!x){ location.hash='npcs'; return; }
-    try{ const n=parseStatblock(x.t); n.from={pid:x.pid,src:x.src,name:x.n}; openFromNpc(n); }catch(err){ location.hash='npcs'; } }); });
+    try{ const n=parseStatblock(x.t); n.from={pid:x.pid,src:x.src,name:x.n};
+      const ab=abilitiesFor(x.pid,x.n); if(ab.length) n.notes=[ab.join('\n'),n.notes].filter(Boolean).join('\n');
+      openFromNpc(n); }catch(err){ location.hash='npcs'; } }); });
 /*END-NPC-JS*/
 function route(){
   const h=location.hash.slice(1), r=byId[h];
