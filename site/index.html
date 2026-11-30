@@ -319,6 +319,7 @@ td.rk{white-space:nowrap;color:var(--muted)}
     <div class="filters">
       <input id="q" type="search" placeholder="Search the whole book…" autocomplete="off">
       <select id="chap"><option value="">All chapters</option></select>
+      <select id="srcf" title="Which books to include"><option value="">Core rulebook + all supplements</option><option value="core">Core rulebook only</option></select>
       <div id="techFilters">
         <div class="row">
           <select id="cat"><option value="">All types</option></select>
@@ -339,8 +340,8 @@ td.rk{white-space:nowrap;color:var(--muted)}
   <main id="main"><article id="view"></article></main>
 </div>
 <script>
-const CH={0:"Introduction",1:"Basic Game Mechanics",2:"Nonhuman Heroes",3:"Basic Classes",4:"Starting Occupations",5:"Skills",6:"Feats",7:"Equipment",8:"Ninja Ranks",9:"Advanced and Prestige Classes",10:"Techniques",11:"Bloodlines and Templates",12:"Friends and Foes",13:"Summoning",14:"Quests and Events",15:"Epics",16:"Ninja Tools",17:"Game Mastering"};
-const ORDER=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17];
+const CH={0:"Introduction",1:"Basic Game Mechanics",2:"Nonhuman Heroes",3:"Basic Classes",4:"Starting Occupations",5:"Skills",6:"Feats",7:"Equipment",8:"Ninja Ranks",9:"Advanced and Prestige Classes",10:"Techniques",11:"Bloodlines and Templates",12:"Friends and Foes",13:"Summoning",14:"Quests and Events",15:"Epics",16:"Ninja Tools",17:"Game Mastering",19:"Sourcebooks"};
+const ORDER=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19];
 const NU=s=>String(s).replace(/\s*\[New Use\]/g,"");
 const D20ST={same:["Used as written","st-same"],mod:["Modified in Naruto d20","st-mod"],repl:["Replaced in Naruto d20","st-repl"],none:["Not used in Naruto d20","st-none"]};
 let T=[],P=[],S=[],E=[],byId={},titleOf={},subById={},ALIAS={},GL=[];
@@ -357,15 +358,18 @@ Promise.all([fetch('techniques.json').then(r=>r.json()),fetch('pages.json').then
   const techText=x=>[x.name,x.typeline||'',...(x.body||[]).map(segText),x.see?x.see[0]:''].join(' ').toLowerCase();
   const pageText=x=>[x.t,...x.b.map(blockText)].join(' ').toLowerCase();
   for(const x of P){ if(x.lv==='chapter'&&!x.b.length) continue;
-    E.push({id:x.id,c:x.c,title:NU(x.t),sub:CH[x.c],order:x.pg,txt:null,src:x,mk:pageText});
-    x.b.forEach((b,i)=>{ if((b.merged||b.d20sec)&&b.id&&b.text!==x.t) E.push({id:b.id,c:x.c,title:NU(b.text),sub:`${CH[x.c]} · in ${NU(x.t)}`,order:x.pg+i/1000,txt:null,src:x,sec:1,mk:()=>b.text.toLowerCase()}); }); }
+    E.push({id:x.id,c:x.c,title:NU(x.t),sub:CH[x.c]+(x.src&&x.c!==19?' · '+x.src:''),order:x.pg,txt:null,src:x,mk:pageText,book:x.src||''});
+    x.b.forEach((b,i)=>{ if((b.merged||b.d20sec)&&b.id&&b.text!==x.t) E.push({id:b.id,c:x.c,title:NU(b.text),sub:`${CH[x.c]} · in ${NU(x.t)}`,order:x.pg+i/1000,txt:null,src:x,sec:1,book:x.src||'',mk:()=>b.text.toLowerCase()}); }); }
   for(const x of [...S].sort((a,b)=>a.name.localeCompare(b.name)))
     E.push({id:x.id,c:10,title:`${x.name} ${KINDLAB[x.kind]}`,sub:`${x.note||x.cats.join(', ')+' subtype'} · ${x.techs.length} techniques`,order:'',txt:null,src:x,sec:(x.kind==='descriptor'||x.kind==='subtype'||x.techs.length<2)?1:0,mk:x=>x.name.toLowerCase()+' '+KINDLAB[x.kind],subt:x});
   for(const x of [...T].sort((a,b)=>a.romaji.localeCompare(b.romaji)))
-    E.push({id:x.id,c:10,title:x.romaji,sub:x.see?`${x.english} · see also`:`${x.english} · ${x.category} · Rank ${x.rank}`,order:x.romaji,txt:null,src:x,mk:techText,tech:x});
+    E.push({id:x.id,c:10,title:x.romaji,sub:x.see?`${x.english} · see also`:`${x.english} · ${x.category} · Rank ${x.rank}${x.src?' · '+x.src:''}`,order:x.romaji,txt:null,src:x,mk:techText,tech:x,book:x.src||''});
   E.push({id:'glossary',c:0,title:'Glossary',sub:`Plain definitions of ${GL.length} game terms`,order:0.5,txt:null,src:null,mk:()=>'glossary terms definitions '+GL.map(g=>g.term).join(' ').toLowerCase()});
   for(const g of GL) E.push({id:g.id,c:0,title:g.term,sub:`Glossary · ${g.group}`,order:0.6,txt:null,src:g,sec:1,mk:g=>(g.term+' '+g.also.join(' ')+' '+g.def).toLowerCase()});
-  E=ORDER.flatMap(c=>E.filter(e=>e.c===c));   // keep chapters in book order (chapter 10's rule pages come before its technique groups)
+  E=ORDER.flatMap(c=>E.filter(e=>e.c===c));
+  BOOKS=[...new Set(P.filter(x=>x.src).map(x=>x.src))]; BOOKPAGE=Object.fromEntries(P.filter(x=>x.c===19&&x.src).map(x=>[x.src,x.id]));
+  for(const b of BOOKS) $('#srcf').innerHTML+=`<option value="${esc(b)}">Core + ${esc(b)} only</option>`;
+  try{const v=localStorage.getItem('bookFilter'); if(v!==null&&[...$('#srcf').options].some(o=>o.value===v)) $('#srcf').value=v;}catch(e){}   // keep chapters in book order (chapter 10's rule pages come before its technique groups)
   for(const c of ORDER) $('#chap').innerHTML+=`<option value="${c}">${c===0?'':c+'. '}${esc(CH[c])} (${E.filter(e=>e.c===c&&!e.sec).length})</option>`;
   RMAX=Math.max(...T.map(t=>t.rank||0));
   for(let i=0;i<=RMAX;i++){$('#rmin').innerHTML+=`<option value="${i}">Min rank ${i}</option>`;$('#rmax').innerHTML+=`<option value="${i}" ${i===RMAX?'selected':''}>Max rank ${i}</option>`;}
@@ -393,6 +397,7 @@ function segsHTML(segs){
 // ---- technique filters: each dropdown only offers choices that still have matching techniques
 let RMAX=0;
 function techPass(t,skip){
+  {const v=$('#srcf').value; if(v&&(v==='core'?t.src:(t.src&&t.src!==v))) return false;}
   const cat=$('#cat').value, g=$('#tag').value, sb=$('#sub').value, lo=+$('#rmin').value, hi=+$('#rmax').value;
   const q=$('#q').value.trim().toLowerCase();
   if(t.see) return false;
@@ -438,11 +443,14 @@ function matches(e){
   if(q){ if(e.txt===null) e.txt=e.mk(e.src); return q.split(/\s+/).every(w=>e.txt.includes(w)||e.title.toLowerCase().includes(w)); }
   return true;
 }
+let BOOKS=[], BOOKPAGE={};
+function bookPass(e){const v=$('#srcf').value; return !v||(v==='core'?!e.book&&e.c!==19:(!e.book&&e.c!==19)||e.book===v);}
+function srcLink(s){return BOOKPAGE[s]?`<a href="#${BOOKPAGE[s]}">${esc(s)}</a>`:esc(s);}
 function renderList(){
   $('#techFilters').classList.toggle('on',$('#chap').value==='10');
   if($('#chap').value==='10') refreshFacets();
   const q=$('#q').value.trim().toLowerCase();
-  let items=E.filter(matches);
+  let items=E.filter(matches).filter(bookPass);
   const tf=techFiltersOn();
   if(!q) items=items.filter(e=>!e.sec&&(!e.tech||tf));   // sections, subtypes and single techniques show up only when searching or filtering
   if(tf) items=items.filter(e=>e.tech);
@@ -473,6 +481,7 @@ function renderList(){
   if(CMP.open&&location.hash.startsWith('#compare')&&!CMP.applying){ history.replaceState(null,'','#'+compareHash()); showCompare(); }
 }
 ['#q','#chap','#cat','#tag','#sub','#rmin','#rmax'].forEach(s=>$(s).addEventListener('input',renderList));
+$('#srcf').addEventListener('input',()=>{try{localStorage.setItem('bookFilter',$('#srcf').value);}catch(e){} if($('#chap').value==='10') refreshFacets(); renderList();});
 let OPEN=new Set(),AUTO=new Set();
 try{OPEN=new Set(JSON.parse(localStorage.getItem('openChapters')||'[]'));}catch(e){}
 function saveOpen(){try{localStorage.setItem('openChapters',JSON.stringify([...OPEN]));}catch(e){}}
@@ -507,7 +516,7 @@ function tableHTML(b){
 function showPage(x,anchor){
   document.title=`${x.t} — Naruto d20 Wiki`;
   startMark(new Set([x.id,...x.b.filter(b=>b.id).map(b=>b.id)]));
-  let h=`<div class="crumb"><a href="#" data-chap="${x.c}">${x.c?x.c+'. ':''}${esc(CH[x.c])}</a> · ${Number.isInteger(x.pg)?'book page '+x.pg:'core rules, from the d20 Modern Core Rulebook'}</div><h2>${esc(NU(x.t))}</h2>`;
+  let h=`<div class="crumb"><a href="#" data-chap="${x.c}">${x.c?x.c+'. ':''}${esc(CH[x.c])}</a> · ${x.src?(x.c===19?'supplement':'from '+srcLink(x.src)+(Number.isInteger(x.pg)?', page '+x.pg:'')):Number.isInteger(x.pg)?'book page '+x.pg:'core rules, from the d20 Modern Core Rulebook'}</div><h2>${esc(NU(x.t))}</h2>`;
   for(const b of x.b){
     if(b.t==='h') {const tag=b.core?`<span class="corepg" title="Page in the d20 Modern Core Rulebook, which Naruto d20 is built on">d20 Modern p. ${b.core}</span>`:''; h+= b.lvl<=2?`<h3${b.id?` id="${b.id}"`:''}>${esc(NU(b.text))}${tag}</h3>`:`<h4${b.id?` id="${b.id}"`:''}>${esc(NU(b.text))}${tag}</h4>`;}
     else if(b.t==='sub') h+=`<div class="subl">${esc(b.text)}</div>`;
@@ -553,7 +562,7 @@ function msrdHTML(b){
 const LABEL=/^(Empower|Mastery|Expendable Components:|Material Focus:|Material Components?:?|XP Cost:|Special:|Note:|Focus:|Sustain:?)(\s+|$)/;
 function showTech(t){
   document.title=`${t.romaji} — Naruto d20 Wiki`;
-  const crumb=`<div class="crumb"><a href="#" data-chap="10">10. Techniques</a></div>`;
+  const crumb=`<div class="crumb"><a href="#" data-chap="10">10. Techniques</a>${t.src?' · from '+srcLink(t.src):''}</div>`;
   if(t.see){
     const [tg,href]=t.see;
     $('#view').innerHTML=`${crumb}<h2>${esc(t.romaji)}</h2><div class="en">${esc(t.english)}</div><p>This technique is described as part of ${href?`<a class="x" href="${href}">${esc(titleOf[href]||tg)}</a>`:esc(tg)}.</p>`;

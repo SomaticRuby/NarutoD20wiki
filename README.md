@@ -20,3 +20,11 @@ Core d20 Modern rules text is Open Game Content under the Open Game License v1.0
 `#characters` on the site. `pipeline/builder_data.py` writes `site/builder.json` (class tables, class skills, skills, feats, occupations, races) after `export_site.py`.
 The builder's code lives in `pipeline/builder_ui.js` and `pipeline/builder_ui.css`; `pipeline/inject_builder.py` copies them into `site/index.html` between the BUILDER markers.
 Characters are saved in the browser (localStorage). They are shared as links or codes that hold the whole sheet (compressed JSON), and backed up as `.naruto-d20.json` files. The site declares the artifact `downloads` capability for file saves.
+
+## Supplements
+
+The wiki also includes ten free Naruto d20 supplements (Portfolio of Prestige I, III, IV; Way of the Master; Sage's Handbook;
+Playwright's Primer; Relics Repository; Conjurer's Codex Limited Edition and Demon Clown; Creatures Compendium).
+Pipeline: `ex_supp.py` (extract) → `supp_build.py` (build.py in supplement mode) → `supp_post.py` (sorting, table repairs,
+book overview pages) → `supp_tech.py` (techniques) → `supp_insert.py` (after integrate.py, before linker.py).
+Each page and technique carries its source book; the sidebar has a book filter.

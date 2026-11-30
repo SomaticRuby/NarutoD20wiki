@@ -18,7 +18,7 @@ for ln in raw.split("\n"):
         ln = ""
     lines.append(ln)
 
-CATS = re.compile(r"^(Ninjutsu|Taijutsu|Genjutsu|Fuinjutsu|Chakra Control|Training|Hachimon Tonkou|Doujutsu|Spirit)\b")
+CATS = re.compile(r"^(Ninjutsu|Taijutsu|Genjutsu|Fuinjutsu|Chakra Control|Training|Hachimon Tonkou|Doujutsu|Spirit|Senjutsu)\b")
 RANK = re.compile(r"^Rank:\s*\d+")
 LABELS = ("Empower", "Mastery", "Expendable Components:", "Material Focus:", "Material Component",
           "XP Cost:", "Special:", "Note:", "Focus:", "Sustain", "Combination")
@@ -80,6 +80,9 @@ for i in range(1, len(lines) - 1):
         redirects.append(i)
 
 starts = sorted([h[0] for h in headers] + redirects)
+# supplement books: a technique's text also ends at the next section heading or technique list
+STOP = re.compile(r"^(SECTION|SUBSECTION|APPENDIX) [IVX]+:|^.*Techniques (List|Index)$|^.*Record Sheet$|^New (Summon )?Feats$")
+stops = [i for i, l in enumerate(lines) if STOP.match(l.strip())]
 hdr = {h[0]: h for h in headers}
 
 def paragraphs(block):
@@ -113,6 +116,7 @@ def split_name(name):
 techs = []
 for k, s in enumerate(starts):
     end = starts[k + 1] if k + 1 < len(starts) else len(lines)
+    end = min([end] + [x for x in stops if x > s])
     if s in hdr:
         _, ty, r = hdr[s]
         name = " ".join(l.strip() for l in lines[s:ty] if l.strip())

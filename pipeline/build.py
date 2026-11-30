@@ -12,7 +12,11 @@ CHAPTERS = [  # (num, title, first, last)
 import sys
 sys.path.insert(0, "/home/claude/work")
 from columns import layout, flag_tables
-_raw = [json.loads(l) for l in open("/home/claude/work/ex/all.jsonl")]
+import os
+_SUPP = json.load(open(os.environ["SUPP"])) if os.environ.get("SUPP") else None   # supplement mode (supp_build.py)
+if _SUPP:
+    CHAPTERS = [tuple(c) for c in _SUPP["chapters"]]
+_raw = [json.loads(l) for l in open(_SUPP["raw"] if _SUPP else "/home/claude/work/ex/all.jsonl")]
 GLUE = {"ProficiencyFuinjutsu": ("Proficiency", "Fuinjutsu"), "Penetration\u2014": ("Penetration", "\u2014"),
         "WeightPurchase": ("Weight", "Purchase")}
 for r in _raw:
@@ -83,7 +87,7 @@ def kind(r):
 pages = []
 for num, ctitle, a, b in CHAPTERS:
     crows = [r for r in rows if a <= r["p"] <= b]
-    if num == 10:   # the technique rules end where the first technique entry begins (p. 270)
+    if num == 10 and not _SUPP:   # the technique rules end where the first technique entry begins (p. 270)
         stop = next(k for k, r in enumerate(crows) if r["p"] == 270 and text_of(r["w"]).startswith("Advanced Seal: Bakudan"))
         crows = crows[:stop]
     for r in crows:
@@ -152,7 +156,7 @@ for num, ctitle, a, b in CHAPTERS:
                 title = text_of(bold).rstrip(" :")
                 rest = segs_of([w for w in r["w"] if "B" not in w["st"]])
             if k == "chapter":
-                title = ctitle if num else "Introduction"
+                title = ctitle if (num or _SUPP) else "Introduction"
             cur = {"chapter": num, "title": re.sub(r"\s+", " ", title).strip(), "level": k, "blocks": [],
                    "page": r["p"]}
             pages.append(cur)
@@ -391,6 +395,6 @@ for pg in pages:
                     continue
         i += 1
 
-json.dump(pages, open("/home/claude/work/pages.json", "w"), ensure_ascii=False)
+json.dump(pages, open(_SUPP["out"] if _SUPP else "/home/claude/work/pages.json", "w"), ensure_ascii=False)
 c = collections.Counter(p["chapter"] for p in pages)
 print(len(pages), "pages", dict(c))
