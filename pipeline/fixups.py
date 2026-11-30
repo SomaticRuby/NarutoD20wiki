@@ -314,5 +314,30 @@ for q in pages:
                 r["c"] = c[:6] + [" ".join(v for v in c[6:8] if v)] + c[8:13] + [" ".join(v for v in c[13:15] if v)]
             x["rows"][0]["c"] = x["rows"][0]["c"][:6] + ["Top Speed"] + x["rows"][0]["c"][7:12] + ["Restriction"]
 
+# 12. Shinobi Skills (book p. 22-26): sidebar text spliced into the intro, Chakra Signature table merged with the
+#     paragraph beside it, and the two side-by-side halves of the tenketsu table.
+ss = next(q for q in pages if q["title"] == "Shinobi Skills")
+sb = ss["blocks"]
+assert txt(sb[1]).endswith("described in at the rate specified in the monster") and sb[2]["t"] == "aside"
+sb[1]["segs"] = [["", "Although they may not often come into play, these are also critical elements of the Naruto d20 system, "
+                      "and are described in detail below."]]
+sb[2]["text"] = sb[2]["text"].rstrip() + " at the rate specified in the monster entry. See Friends and Foes - Special Qualities for details."
+assert sb[3]["t"] == "table" and sb[3]["rows"][0]["c"][:2] == ["detail", "below."]
+del sb[3]
+si = next(k for k, x in enumerate(sb) if x["t"] == "table" and x["rows"][0]["c"] == ["", "Source's Strength"])
+lead = " ".join(r["c"][0] for r in sb[si]["rows"][1:])            # "Chakra Signature: The source of this Chakra comes ..."
+assert lead.startswith("Chakra Signature:") and sb[si + 1]["t"] == "p"
+sig = {"t": "table", "rows": [row("Source", "Faint", "Moderate", "Strong", "Overwhelming", h=True),
+                              row("Chakra Activity", "5 or less", "6-15", "16-25", "26 or higher"),
+                              row("Chakra Signature", "10 or less", "11 to 50", "51 to 99", "100 or higher")]}
+body = sb[si + 1]["segs"]
+sb[si:si + 2] = [{"t": "caption", "text": "SOURCE'S STRENGTH"}, sig,
+                 {"t": "p", "segs": [["I", "Chakra Signature:"], ["", " " + lead[len("Chakra Signature:"):].strip() + " " + body[0][1]]] + body[1:]}]
+ti = next(k for k, x in enumerate(sb) if x["t"] == "table" and x["rows"][0]["c"][:1] == ["Tenketsu Damage"] and len(x["rows"][0]["c"]) == 8)
+t = sb[ti]["rows"]
+left = [r["c"][:4] for r in t[1:] if r["c"][0]]
+right = [r["c"][4:] for r in t[1:] if r["c"][4]]
+sb[ti]["rows"] = [row(*t[0]["c"][:4], h=True)] + [row(*c) for c in left + right]
+
 json.dump(pages, open(PATH, "w"), ensure_ascii=False)
 print("fixups applied")
