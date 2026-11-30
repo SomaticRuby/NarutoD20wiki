@@ -15,8 +15,8 @@ const TECH_SKILL={'Ninjutsu':'Ninjutsu','Genjutsu':'Genjutsu','Taijutsu':'Taijut
 const TECH_LABEL={'Chakra Control':'Control'};
 const SKILL_FEATS={'acrobatic':['Jump','Tumble'],'alertness':['Listen','Spot'],'animal affinity':['Handle Animal','Ride'],'athletic':['Climb','Swim'],'attentive':['Investigate','Sense Motive'],
   'cautious':['Demolitions','Disable Device'],'confident':['Gamble','Intimidate'],'deceptive':['Bluff','Disguise'],'focused':['Balance','Concentration'],'gearhead':['Computer Use','Repair'],
-  'guide':['Navigate','Survival'],'medical expert':['Treat Injury'],'meticulous':['Forgery','Search'],'nimble':['Escape Artist','Sleight of Hand'],'stealthy':['Hide','Move Silently'],
-  'studious':['Decipher Script','Research'],'trustworthy':['Diplomacy','Gather Information']};
+  'guide':['Navigate','Survival'],'medical expert':['Craft (pharmaceutical)','Treat Injury'],'meticulous':['Forgery','Search'],'nimble':['Escape Artist','Sleight of Hand'],'stealthy':['Hide','Move Silently'],
+  'studious':['Decipher Script','Research'],'trustworthy':['Diplomacy','Gather Information'],'vehicle expert':['Drive','Pilot']};
 
 function blankNpc(kind){
   const cr=kind==='creature';
@@ -220,7 +220,7 @@ function npcFormHTML(){
   const skillRows=n.skills.map((s,i)=>{ const meta=BD.sk[s.n]; const r=R.sk[i];
     return `<tr${r.over?' class="over"':''}><td class="sn">${meta?`<a class="x" href="${meta.h}">${esc(s.n)}</a>`:esc(s.n)}${meta&&meta.sub?` (${ni(`skills.${i}.sub`,s.sub,{ph:'specialty'})})`:''}${r.cross?' <span class="muted small">cross-class</span>':''}${r.fb?` <span class="muted small">+${r.fb} feat</span>`:''}${s.x?` <span class="muted small">(${esc(s.x)})</span>`:''}</td>
       <td class="ab">${meta?meta.ab:''}</td><td><output class="big" data-o="sk.${i}">${signed(r.tot)}</output></td><td>${ni(`skills.${i}.r`,s.r,{num:1})}</td><td>${ni(`skills.${i}.m`,s.m,{num:1})}</td><td><button class="cmini" data-rmsk="${i}">×</button></td></tr>`; }).join('');
-  const featList=n.feats.map((f,i)=>{ const m=BD.ft[f.toLowerCase()]; return `<li>${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)} <button class="cmini" data-rmfeat="${i}">×</button>${featSum(f)}</li>`; }).join('');
+  const featList=n.feats.map((f,i)=>{ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; return `<li>${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)} <button class="cmini" data-rmfeat="${i}">×</button>${featSum(f)}</li>`; }).join('');
   const techList=n.techs.map((id,i)=>{ const t=techOf(id); return `<li>${t?`<a class="x" href="#${t.id}">${esc(t.romaji)}</a> <span class="muted small">${esc(t.category||'')} ${esc(t.rank||'')}</span>`:esc(id)} <button class="cmini" data-rmtech="${i}">×</button></li>`; }).join('');
   const g=R.good, ct=CTYPES[n.ctype];
   return `
