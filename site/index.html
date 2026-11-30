@@ -2164,6 +2164,10 @@ function npcCtx(n){ const R=npcCalc(n);
   return {score:a=>R.ab[a]&&!R.ab[a].none?R.ab[a].s:null, bab:R.bab, level:R.HD||0, feats:new Set(n.feats.map(f=>f.toLowerCase())),
     ranks:x=>{ x=x.toLowerCase().replace(/\s*\(.*\)$/,''); const k=BD.skills.find(s=>s.n.toLowerCase()===x); if(!k) return null; return Math.max(0,...n.skills.filter(s=>s.n===k.n).map(s=>+s.r||0)); } }; }
 
+function techFullHTML(t){ // the technique's whole entry: requirements, every stat line, and its full text
+  const stats=Object.entries(t.fields||{}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  const body=(t.body||[]).map(s=>{ const tx=segText(s); return /^-/.test(tx)?`<p class="li">• ${segsHTML(s).replace(/^-\s*/,'')}</p>`:`<p>${segsHTML(s)}</p>`; }).join('');
+  return `${t.req&&t.req.length?`<div class="req">${segsHTML(t.req)}</div>`:''}<dl class="stats">${stats}</dl>${body}<p class="small"><a class="x" href="#${t.id}">Open the technique's page →</a></p>`; }
 // ---- item lists
 function featItems(){ return BD.feats.map(f=>({n:f.n,key:f.n,s:f.s,pre:f.pre,cats:f.th,src:f.src,tags:f.tag||[],h:f.h})); }
 function techItems(){ const segT=x=>Array.isArray(x)?x.map(s=>s[1]).join(''):String(x||'');
@@ -2199,7 +2203,7 @@ function openPicker(o){ // {title, items, ctx?, have?:Set(keys), onPick(item), n
     const ad=t.closest('[data-pkadd]'); if(ad){ const it=PK.vis[+ad.dataset.pkadd]; o.onPick(it); if(o.have) o.have.add(it.key);
       if(o.ctx) o.ctx=o.refresh?o.refresh():o.ctx; ad.textContent='Added ✓'; ad.disabled=true; return; }
     const dt=t.closest('[data-pkmore]'); if(dt){ const i=+dt.dataset.pkmore; const card=dt.closest('.pkcard'); const d=card.querySelector('.pkfull');
-      if(d.innerHTML){ d.innerHTML=''; dt.textContent='Full rules ▾'; } else { d.innerHTML=blocksHTML(sectionOf(PK.vis[i].h))||'<p class="muted">No further text.</p>'; dt.textContent='Hide rules ▴'; } return; }
+      if(d.innerHTML){ d.innerHTML=''; dt.textContent='Full rules ▾'; } else { const it=PK.vis[i]; d.innerHTML=(it.tech?techFullHTML(it.tech):blocksHTML(sectionOf(it.h)))||'<p class="muted">No further text.</p>'; dt.textContent='Hide rules ▴'; } return; }
     if(t.id==='pkMore'){ PK.lim+=80; return pkDraw(); }
     const a=t.closest('a[href^="#"]'); if(a) closePicker(); };
   document.addEventListener('keydown',pkKey);
