@@ -145,7 +145,7 @@ function sheetHTML(){
       ${!cl&&!ro?inp(`classes.${i}.name`,k.name,{ph:'Class name'}):''}
       <label>Level ${inp(`classes.${i}.lv`,k.lv,{num:1})}</label>
       ${custom?`<span class="cust">${['bab:Base attack','fort:Fort','ref:Ref','will:Will','def:Defense','rep:Reputation','sp:Skill pts/level'].map(s=>{const [f,l]=s.split(':');return `<label>${l} ${inp(`classes.${i}.${f}`,k[f],{num:1})}</label>`;}).join('')}<label class="wide">Class skills ${inp(`classes.${i}.cs`,k.cs,{ph:'Climb, Jump, …'})}</label>${cl?`<span class="muted">Type this class's totals for your level from <a class="x" href="#${cl.id}">its table</a>.</span>`:''}</span>`:''}
-      ${!ro&&c.classes.length>1?`<button class="cmini" data-rmclass="${i}">Remove</button>`:''}</div>`; }).join('');
+      ${!ro&&c.classes.length>1?`<button class="cmini" data-rmclass="${i}">Remove</button>`:''}${cl&&cl.s?`<small class="fsum csum">${esc(cl.s)}</small>`:''}</div>`; }).join('');
   const abilRows=ABL.map(a=>`<tr><th>${AB3[a].toUpperCase()}<small>${ABFULL[a]}</small></th><td>${inp(`abil.${a}.s`,c.abil[a].s,{num:1})}</td><td>${out('m.'+a,'big')}</td><td>${inp(`abil.${a}.t`,c.abil[a].t,{num:1})}</td><td>${out('tm.'+a)}</td></tr>`).join('');
   const saveRow=(k,nm,a)=>`<tr><th>${nm}<small>${ABFULL[a]}</small></th><td>${out('sv.'+k,'big')}</td><td>= ${out('bs.'+k)}</td><td>+ ${out('sa.'+k)}</td><td>+ ${inp('saves.'+k,c.saves[k],{num:1})}</td></tr>`;
   const skillRows=c.skills.map((s,i)=>{ const meta=BD.sk[s.n]||{ab:'None',h:'#chapter-skills'};
@@ -154,7 +154,7 @@ function sheetHTML(){
       <td class="ab">${meta.ab}</td><td>${out(`sk.${i}.tot`,'big')}</td><td>${inp(`skills.${i}.r`,s.r,{num:1})}</td><td>${out(`sk.${i}.am`)}</td><td>${inp(`skills.${i}.m`,s.m,{num:1})}</td></tr>`; }).join('');
   const wpn=(w,i)=>`<div class="wpn"><div class="g6">${[['name','Weapon','w2'],['atk','Total attack bonus'],['dmg','Damage'],['crit','Critical'],['range','Range'],['weight','Weight'],['type','Type'],['size','Size'],['props','Special properties','w2']].map(([f,l,cl])=>`<label${cl?` class="${cl}"`:''}>${l}${inp(`weapons.${i}.${f}`,w[f])}</label>`).join('')}</div></div>`;
   const ar=c.armor;
-  const featList=c.feats.map((f,i)=>{ const m=BD.ft[f.toLowerCase()]; return `<li>${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)}${ro?'':` <button class="cmini" data-rmfeat="${i}">×</button>`}</li>`; }).join('');
+  const featList=c.feats.map((f,i)=>{ const m=BD.ft[f.toLowerCase()]; return `<li>${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)}${ro?'':` <button class="cmini" data-rmfeat="${i}">×</button>`}${featSum(f)}</li>`; }).join('');
   const techRows=c.techs.map((x,i)=>{ const t=techOf(x.id); const f=t?t.fields||{}:{};
     return `<tr><td>${t?`<a class="x" href="#${t.id}">${esc(t.romaji)}</a><small>${esc(t.english||'')}</small>`:esc(x.id)}</td><td>${t?esc(t.category):''}</td><td>${t?esc(f.Rank||t.rank):''}</td><td>${esc(f['Chakra Cost']||'')}</td><td>${esc(f.Time||'')}</td><td>${esc(f['Perform requirements']||'')}</td>
       <td>${ro?esc(['—','1','2','3','4','5'][n0(x.m)]):`<select data-k="techs.${i}.m">${[0,1,2,3,4,5].map(m=>`<option value="${m}"${n0(x.m)===m?' selected':''}>${m?m+(m===5?' (mastered)':''):'—'}</option>`).join('')}</select>`}</td>${ro?'':`<td><button class="cmini" data-rmtech="${i}">×</button></td>`}</tr>`; }).join('');
@@ -165,7 +165,7 @@ function sheetHTML(){
   <datalist id="dlRace">${BD.races.map(o=>`<option value="${esc(o.n)}">`).join('')}</datalist>
   <section class="sbox"><h4>Character</h4><div class="g4">
     <label class="w2">Character name${inp('name',c.name)}</label><label>Player${inp('player',c.player)}</label><label>Campaign${inp('campaign',c.campaign)}</label>
-    <label>Starting occupation ${occ?`<a class="x" href="${occ.h}">↗</a>`:''}${inp('occupation',c.occupation,{list:'dlOcc'})}</label><label>Race ${race?`<a class="x" href="${race.h}">↗</a>`:''}${inp('race',c.race,{list:'dlRace'})}</label>
+    <label>Starting occupation ${occ?`<a class="x" href="${occ.h}">↗</a>`:''}${ro?'':`<button class="cmini pkinl" data-pick="occupation:char">Browse</button>`}${inp('occupation',c.occupation,{list:'dlOcc'})}${occ&&occ.s?`<small class="fsum">${esc(occ.s)}</small>`:''}</label><label>Race ${race?`<a class="x" href="${race.h}">↗</a>`:''}${ro?'':`<button class="cmini pkinl" data-pick="race:char">Browse</button>`}${inp('race',c.race,{list:'dlRace'})}${race&&race.f?`<small class="fsum">${esc(race.f.filter(x=>x[0]!=='Size').map(x=>x[1]).join(' · '))}</small>`:''}</label>
     <label>Experience points${inp('xp',c.xp,{num:1})}</label><label>Character level ${out('level','big')}</label></div>
     <div class="g7">${['age','gender','height','weight','eyes','hair','skin'].map(f=>`<label>${f[0].toUpperCase()+f.slice(1)}${inp(f,c[f])}</label>`).join('')}</div>
     <h5>Classes and levels</h5>${classRows}${ro?'':`<button class="cmini" id="addClass">+ Add a class</button>
@@ -194,11 +194,11 @@ function sheetHTML(){
     <p class="muted small">Copy the armor's equipment bonus into Defense above. Max Dex caps the Dexterity bonus to Defense; the armor penalty is applied to skills marked *.</p></div></section>
   <section class="sbox"><h4>Feats, talents and special abilities</h4>
     <ul class="flist">${featList||'<li class="muted">No feats yet.</li>'}</ul>
-    ${ro?'':`<datalist id="dlFeat">${BD.feats.map(f=>`<option value="${esc(f.n)}">`).join('')}</datalist><div class="addrow"><input id="featIn" list="dlFeat" placeholder="Add a feat…"><button class="cmini" id="addFeat">Add</button></div>`}
+    ${ro?'':`<datalist id="dlFeat">${BD.feats.map(f=>`<option value="${esc(f.n)}">`).join('')}</datalist><div class="addrow"><button class="cbtn pkopen-btn" data-pick="feat:char">Browse feats…</button><input id="featIn" list="dlFeat" placeholder="…or type a feat name"><button class="cmini" id="addFeat">Add</button></div>`}
     <div class="g2"><label>Talents and class abilities${inp('talents',c.talents,{area:1})}</label><label>Special abilities${inp('special',c.special,{area:1})}</label></div></section>
   <section class="sbox"><h4>Techniques</h4>
     ${c.techs.length?`<div class="tw"><table class="st techs"><tr><th>Technique</th><th>Type</th><th>Rank</th><th>Chakra</th><th>Time</th><th>Perform</th><th>Mastery</th>${ro?'':'<th></th>'}</tr>${techRows}</table></div>`:'<p class="muted">No techniques yet.</p>'}
-    ${ro?'':`<datalist id="dlTech">${T.filter(t=>!t.see).map(t=>`<option value="${esc(t.romaji)}">${esc(t.english||'')}</option>`).join('')}</datalist><div class="addrow"><input id="techIn" list="dlTech" placeholder="Add a technique by name…"><button class="cmini" id="addTech">Add</button></div>`}
+    ${ro?'':`<datalist id="dlTech">${T.filter(t=>!t.see).map(t=>`<option value="${esc(t.romaji)}">${esc(t.english||'')}</option>`).join('')}</datalist><div class="addrow"><button class="cbtn pkopen-btn" data-pick="tech:char">Browse techniques…</button><input id="techIn" list="dlTech" placeholder="…or type a technique name"><button class="cmini" id="addTech">Add</button></div>`}
     <table class="st small2"><tr><td></td>${TTYPES.map(([t])=>`<th>${t}</th>`).join('')}</tr>
       <tr><th>Learn bonus</th>${TTYPES.map(([t])=>`<td>${out('lb.'+t,'big')}</td>`).join('')}</tr><tr><th>misc</th>${TTYPES.map(([t])=>`<td>${inp('learnMisc.'+t,c.learnMisc[t],{num:1})}</td>`).join('')}</tr>
       <tr><th>Save DC modifier</th>${TTYPES.map(([t])=>`<td>${out('dc.'+t,'big')}</td>`).join('')}</tr><tr><th>misc</th>${TTYPES.map(([t])=>`<td>${inp('dcMisc.'+t,c.dcMisc[t],{num:1})}</td>`).join('')}</tr></table>
@@ -225,7 +225,7 @@ function refresh(){ // recompute every derived number on the sheet
   for(const [t] of TTYPES){ set('lb.'+t,sgn(D.learn[t])); set('dc.'+t,sgn(D.dc[t])); }
 }
 let saveT=null;
-function persist(){ if(SH.ro) return; clearTimeout(saveT); saveT=setTimeout(()=>{ const ok=saveMine(SH.c); const s=SH.el.parentNode.querySelector('#sStat'); if(s) s.textContent=ok?'Saved in this browser':'Could not save in this browser: download a file to keep your work'; },400); }
+function persist(){ if(SH.ro) return; clearTimeout(saveT); saveT=setTimeout(()=>{ const ok=saveMine(SH.c); const s=SH.el.parentNode&&SH.el.parentNode.querySelector('#sStat'); if(s) s.textContent=ok?'Saved in this browser':'Could not save in this browser: download a file to keep your work'; },400); }
 function drawSheet(){ SH.el.innerHTML=sheetHTML(); refresh(); }
 function openSheet(c,{ro=false,src='mine'}={}){
   SH={c:normChar(c),ro,src};

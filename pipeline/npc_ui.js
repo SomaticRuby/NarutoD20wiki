@@ -220,7 +220,7 @@ function npcFormHTML(){
   const skillRows=n.skills.map((s,i)=>{ const meta=BD.sk[s.n]; const r=R.sk[i];
     return `<tr${r.over?' class="over"':''}><td class="sn">${meta?`<a class="x" href="${meta.h}">${esc(s.n)}</a>`:esc(s.n)}${meta&&meta.sub?` (${ni(`skills.${i}.sub`,s.sub,{ph:'specialty'})})`:''}${r.cross?' <span class="muted small">cross-class</span>':''}${r.fb?` <span class="muted small">+${r.fb} feat</span>`:''}${s.x?` <span class="muted small">(${esc(s.x)})</span>`:''}</td>
       <td class="ab">${meta?meta.ab:''}</td><td><output class="big" data-o="sk.${i}">${signed(r.tot)}</output></td><td>${ni(`skills.${i}.r`,s.r,{num:1})}</td><td>${ni(`skills.${i}.m`,s.m,{num:1})}</td><td><button class="cmini" data-rmsk="${i}">×</button></td></tr>`; }).join('');
-  const featList=n.feats.map((f,i)=>{ const m=BD.ft[f.toLowerCase()]; return `<li>${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)} <button class="cmini" data-rmfeat="${i}">×</button></li>`; }).join('');
+  const featList=n.feats.map((f,i)=>{ const m=BD.ft[f.toLowerCase()]; return `<li>${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)} <button class="cmini" data-rmfeat="${i}">×</button>${featSum(f)}</li>`; }).join('');
   const techList=n.techs.map((id,i)=>{ const t=techOf(id); return `<li>${t?`<a class="x" href="#${t.id}">${esc(t.romaji)}</a> <span class="muted small">${esc(t.category||'')} ${esc(t.rank||'')}</span>`:esc(id)} <button class="cmini" data-rmtech="${i}">×</button></li>`; }).join('');
   const g=R.good, ct=CTYPES[n.ctype];
   return `
@@ -266,9 +266,9 @@ function npcFormHTML(){
     <datalist id="dlSk">${BD.skills.map(s=>`<option value="${esc(s.n)}">`).join('')}</datalist><div class="addrow"><input id="skIn" list="dlSk" placeholder="Add a skill…"><button class="cmini" id="addSk">Add</button></div></section>
   <div class="scols">
   <section class="sbox"><h4>Feats <span class="muted small">${R.featBudget} from hit dice${R.L?' + class bonus feats':''}</span></h4><ul class="flist">${featList||'<li class="muted">No feats yet.</li>'}</ul>
-    <datalist id="dlFeat">${BD.feats.map(f=>`<option value="${esc(f.n)}">`).join('')}</datalist><div class="addrow"><input id="featIn" list="dlFeat" placeholder="Add a feat…"><button class="cmini" id="addFeat">Add</button></div></section>
+    <datalist id="dlFeat">${BD.feats.map(f=>`<option value="${esc(f.n)}">`).join('')}</datalist><div class="addrow"><button class="cbtn pkopen-btn" data-pick="feat:npc">Browse feats…</button><input id="featIn" list="dlFeat" placeholder="…or type a feat name"><button class="cmini" id="addFeat">Add</button></div></section>
   <section class="sbox"><h4>Techniques</h4><ul class="flist">${techList||'<li class="muted">No techniques yet.</li>'}</ul>
-    <datalist id="dlTech">${T.filter(t=>!t.see).map(t=>`<option value="${esc(t.romaji)}">${esc(t.english||'')}</option>`).join('')}</datalist><div class="addrow"><input id="techIn" list="dlTech" placeholder="Add a technique…"><button class="cmini" id="addTech">Add</button></div>
+    <datalist id="dlTech">${T.filter(t=>!t.see).map(t=>`<option value="${esc(t.romaji)}">${esc(t.english||'')}</option>`).join('')}</datalist><div class="addrow"><button class="cbtn pkopen-btn" data-pick="tech:npc">Browse techniques…</button><input id="techIn" list="dlTech" placeholder="…or type a technique name"><button class="cmini" id="addTech">Add</button></div>
     <p class="muted small">Grouped by type in the statblock, with the matching skill's total if the NPC has it.</p></section>
   </div>
   <section class="sbox"><h4>Everything else</h4><div class="g2">

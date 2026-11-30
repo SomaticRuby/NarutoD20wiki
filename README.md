@@ -43,3 +43,6 @@ Playwright's Primer; Relics Repository; Conjurer's Codex Limited Edition and Dem
 Pipeline: `ex_supp.py` (extract) → `supp_build.py` (build.py in supplement mode) → `supp_post.py` (sorting, table repairs,
 book overview pages) → `supp_tech.py` (techniques) → `supp_insert.py` (after integrate.py, before linker.py).
 Each page and technique carries its source book; the sidebar has a book filter.
+
+## Browse pickers (builder)
+`picker_ui.js` / `picker_ui.css` (injected by `inject_npc.py`) replace the long drop-downs with a searchable window for feats, techniques, occupations and races, in both the character builder and the NPC builder. `builder_data.py` adds to each feat a one-line summary (`s`, from the Feats summary table or the feat's Benefit line), prerequisites (`pre`), theme categories (`th`) and source (`src`); occupations, races and classes get a summary too. Prerequisites are checked against the sheet (ability scores, base attack bonus, skill ranks, feats, level); anything else, such as class features, shows grey for the player to check.

@@ -79,6 +79,89 @@ for p in P:
             feats.setdefault(b["feat"], "#" + b["id"])
 FT = [{"n": n, "h": h} for n, h in sorted(feats.items())]
 
+# ---- descriptions for the pickers: summary, prerequisites, category, source
+TX = lambda b: b.get("text") or "".join(x[1] for x in b.get("segs", []))
+BYID = {p["id"]: p for p in P}
+def section(h):
+    """(title, blocks, page) for a '#page' or '#page--anchor' link."""
+    h = h.lstrip("#")
+    if h in BYID: p = BYID[h]; return p["t"], p["b"], p
+    for p in P:
+        for i, b in enumerate(p["b"]):
+            if b.get("id") == h:
+                out = []
+                for b2 in p["b"][i + 1:]:
+                    if b2["t"] == "h" and b2.get("lvl", 9) <= b.get("lvl", 9): break
+                    out.append(b2)
+                return b.get("text", ""), out, p
+    return "", [], None
+def short(t, n=170):
+    t = re.sub(r"\s+", " ", t).strip()
+    m = re.match(r"^(.{30,%d}?[.!?])(\s|$)" % n, t)
+    if m: return m.group(1)
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + "…"
+# the core book's feat summary table
+FTAB = {}
+fp = next(p for p in P if p["t"] == "Feats" and p["c"] == 6)
+cat = "General"
+for b in fp["b"]:
+    if b["t"] != "table": continue
+    for r in b["rows"]:
+        c = ["".join(x[1] for x in cc).strip() for cc in r["c"]]
+        if c[1:] == ["Prerequisite", "Benefits"]: cat = c[0].replace(" Feats", ""); continue
+        if len(c) >= 3 and c[0]: FTAB[c[0].lower()] = {"pre": c[1], "sum": c[2], "tcat": cat}
+THEMES = [
+    ("Epic", r"\[epic\]"),
+    ("Bloodline", r"bloodline|byakugan|sharingan|rinnegan|\bclan\b|kekkei|hijutsu"),
+    ("Meta-chakra", r"meta-chakra"),
+    ("Item creation", r"item creation|\bcraft\b|mastercraft|crafting"),
+    ("Proficiency", r"proficiency"),
+    ("Puppets", r"puppet"),
+    ("Summoning & animals", r"summon|blood pact|familiar|animal|moujuu|companion"),
+    ("Chakra & techniques", r"chakra|technique|jutsu|\bseal|genjutsu|ninjutsu|taijutsu|fuinjutsu|learn check|genin|chuunin|jounin|hand seal"),
+    ("Combat", r"attack|damage|defense|weapon|martial|critical|initiative|grapple|opportunity|charge|armor|dodge|shield|sneak|fight|melee|ranged|unarmed|trip|disarm|feint"),
+    ("Skills", r"\bchecks?\b|\bskill"),
+    ("Toughness & saves", r"hit points|saving throw|\bsaves?\b|fortitude|reflex|will save|toughness|massive damage"),
+]
+for ft in FT:
+    t, bl, p = section(ft["h"])
+    paras = [TX(b) for b in bl if b["t"] in ("p", "note")]
+    tab = FTAB.get(ft["n"].lower(), {})
+    pre = tab.get("pre", "")
+    if not pre:
+        for x in paras:
+            m = re.match(r"^Prerequisites?:\s*(.*)", x)
+            if m: pre = m.group(1).strip().rstrip("."); break
+    s = tab.get("sum", "")
+    if not s:
+        ben = next((x for x in paras if x.startswith("Benefit")), "")
+        s = short(re.sub(r"^Benefits?:\s*", "", ben)) if ben else short(next((x for x in paras if not re.match(r"^(Prerequisites?|Normal|Special):", x)), ""))
+    tags = re.findall(r"\[([^\]]+)\]", t + " " + (p["t"] if p else ""))
+    blob = " ".join([ft["n"], t, s, pre, tab.get("tcat", ""), " ".join(tags)]).lower()
+    th = [n for n, rx in THEMES if re.search(rx, blob)]
+    if tab.get("tcat") in ("Item Creation", "Meta-Chakra"):
+        th = [{"Item Creation": "Item creation", "Meta-Chakra": "Meta-chakra"}[tab["tcat"]]] + [x for x in th if x not in ("Item creation", "Meta-chakra")]
+    ft.update({"s": s, "pre": "" if pre in ("—", "-", "None", "none") else pre, "th": th[:3] or ["Other"],
+               "src": (p.get("src") if p else None) or "Core rulebook"})
+    if tags: ft["tag"] = sorted(set(tags))
+# occupations and races: a summary and the key facts
+for o in occupations:
+    t, bl, p = section(o["h"]); paras = [TX(b) for b in bl if b["t"] == "p"]
+    o["s"] = short(next((x for x in paras if not re.match(r"^[A-Z][\w ()/']{1,40}:", x)), "").lstrip(": "), 200)
+    for x in paras:
+        m = re.match(r"^(Prerequisites?|Skills|Bonus Feats?|Reputation Bonus|Wealth Bonus Increase|Allegiance|Special)\s*:\s*(.*)", x)
+        if m: o.setdefault("f", []).append([m.group(1), short(m.group(2), 220)])
+    o["src"] = (p.get("src") if p else None) or "Core rulebook"
+for r in races:
+    t, bl, p = section(r["h"]); paras = [TX(b) for b in bl if b["t"] == "p"]
+    r["s"] = short(next((x for x in paras if not re.match(r"^[A-Z][\w ()/'-]{1,40}:", x)), ""), 200)
+    for x in paras:
+        m = re.match(r"^(Size|Ability Modifiers|Base Speed|Level Adjustment)\s*:\s*(.*)", x)
+        if m: r.setdefault("f", []).append([m.group(1), short(m.group(2), 120)])
+for c in classes:
+    t, bl, p = section("#" + c["id"]); paras = [TX(b) for b in bl if b["t"] == "p"]
+    c["s"] = short(next((x for x in paras if len(x) > 60 and not re.match(r"^[A-Z][\w ()/'-]{1,40}:", x)), ""), 220)
+
 out = {"skills": SK, "classes": classes, "occupations": occupations, "races": races, "feats": FT}
 json.dump(out, open("/home/claude/site/builder.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print("builder data:", len(SK), "skills (no link:", missing, ") |", len(classes), "classes,",
