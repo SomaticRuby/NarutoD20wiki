@@ -248,6 +248,9 @@ output.fxb:empty{display:none}
 .tlist{list-style:none;padding:0;margin:4px 0 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 16px}
 .tlist li{line-height:1.3}.tlist select{width:auto;display:inline-block;font-size:12px;padding:1px 4px}
 .lvtag{display:inline-block;font-size:11px;background:var(--chip);border-radius:4px;padding:0 5px;color:var(--muted);margin-right:2px}
+.sbox label .lhd{display:flex;align-items:center;gap:6px;min-height:20px;white-space:nowrap}
+.sbox label .lhd a.x{text-decoration:none;font-size:12px;line-height:1}
+.sbox label .lhd button.pkinl{margin:0}
 /*END-BUILDER-CSS*/
 /*NPC-CSS*/
 .npwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:18px;align-items:start}
@@ -1034,12 +1037,13 @@ function blankChar(){
   return {v:1,id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',player:'',campaign:'',xp:'',occupation:'',race:'',
     age:'',gender:'',height:'',weight:'',eyes:'',hair:'',skin:'',
     abil:Object.fromEntries(ABL.map(a=>[a,{s:10,t:''}])),classes:[{c:'strong-hero',lv:1}],
-    hp:{max:'',cur:''},chakra:{cur:'',misc:0,res:'',resMisc:0},def:{equip:0,misc1:0,misc2:0},size:0,initMisc:0,speed:30,
+    hp:{max:'',cur:''},chakra:{cur:'',misc:0,res:'',resMisc:0},def:{equip:0,misc1:0,misc2:0},size:0,initMisc:0,speedMisc:0,
     saves:{fort:0,ref:0,will:0},atk:{melee:0,ranged:0},repMisc:0,ap:'',wealth:'',
     weapons:[{},{},{}],armor:{},skills:[],feats:[],special:'',talents:'',techs:[],gear:[],load:'',allegiances:'',languages:'',notes:'',
     learnMisc:{},dcMisc:{},fail:{mob:'',conc:'',seals:''},occ:{n:'',sk:[],feat:''},rf:{n:'',feat:''},tal:[]};
 }
 function normChar(c){
+  if(c&&c.speedMisc==null&&c.speed!=null&&n0(c.speed)&&n0(c.speed)!==30) c.speedMisc=n0(c.speed)-30;
   const b=blankChar(); c=Object.assign(b,c||{});
   for(const a of ABL) c.abil[a]=Object.assign({s:10,t:''},c.abil[a]||{});
   for(const k of ['hp','chakra','def','saves','atk','armor','learnMisc','dcMisc','fail','occ','rf']) c[k]=Object.assign({},b[k],c[k]||{});
@@ -1065,7 +1069,7 @@ function compactChar(c){ // smaller files and links: drop untouched skill rows a
 // ---- feats that change numbers on the sheet (fixed bonuses checked against the book's text)
 const FEAT_NUM={ // name: {sv:{fort:2}, init, chakra, reserve, rep, sk:{skill:amt}, dc:{type:1}}
   'great fortitude':{sv:{fort:2}}, 'lightning reflexes':{sv:{ref:2}}, 'iron will':{sv:{will:2}},
-  'improved initiative':{init:4}, 'improved chakra pool':{chakra:3,reserve:1}, 'renown':{rep:3}, 'low profile':{rep:-3},
+  'improved initiative':{init:4}, 'epic speed':{speed:30}, 'improved chakra pool':{chakra:3,reserve:1}, 'renown':{rep:3}, 'low profile':{rep:-3},
   'windfall':{sk:{'Profession':1}}, 'harmony':{sk:{'Chakra Control':1},dc:{'Chakra Control':1}},
   'ninjutsu adept':{sk:{'Ninjutsu':2},dc:{'Ninjutsu':1}}, 'genjutsu adept':{sk:{'Genjutsu':2},dc:{'Genjutsu':1}},
   'taijutsu adept':{sk:{'Taijutsu':2},dc:{'Taijutsu':1}}, 'fuinjutsu adept':{sk:{'Fuinjutsu':2},dc:{'Fuinjutsu':1}} };
@@ -1099,13 +1103,13 @@ function occSkill(c,s){ // is this skill row one of the occupation's chosen clas
 // ("increases to +2") are written as the step each talent adds; the tree's order makes them add up.
 const TAL_NUM={'strong-hero|taijutsu':{sk:{Taijutsu:1}},'strong-hero|improved taijutsu':{sk:{Taijutsu:1}},'strong-hero|advanced taijutsu':{sk:{Taijutsu:1},learn:{Taijutsu:2}},
   'tough-hero|endurance':{chakra:5},'tough-hero|improved endurance':{chakra:5},'tough-hero|advanced endurance':{chakra:5},
+  'fast-hero|increased speed':{speed:5},'fast-hero|improved increased speed':{speed:5},'fast-hero|advanced increased speed':{speed:5},
   'smart-hero|ninjutsu':{reserve:2},'smart-hero|improved ninjutsu':{reserve:2},'smart-hero|advanced ninjutsu':{reserve:2,learn:{Ninjutsu:2}},
   'dedicated-hero|chakra control':{sk:{'Chakra Control':1},reserve:2},'dedicated-hero|improved chakra control':{sk:{'Chakra Control':2},reserve:2},
   'dedicated-hero|advanced chakra control':{sk:{'Chakra Control':2},reserve:2,learn:{'Chakra Control':2}},'dedicated-hero|healing knack':{sk:{'Treat Injury':2}},
   'charismatic-hero|genjutsu':{reserve:2},'charismatic-hero|improved genjutsu':{reserve:2},'charismatic-hero|advanced genjutsu':{reserve:2,learn:{Genjutsu:2}}};
 const TAL_HAND={'strong-hero|melee smash':'+1 melee damage: add it to your melee weapons\' damage.','strong-hero|improved melee smash':'another +1 melee damage.','strong-hero|advanced melee smash':'another +1 melee damage.',
   'strong-hero|taijutsu':'+1 on unarmed attack rolls (the Taijutsu skill bonus is added for you).','strong-hero|improved taijutsu':'unarmed attack bonus rises to +2.','strong-hero|advanced taijutsu':'unarmed attack bonus rises to +3.',
-  'fast-hero|increased speed':'+5 ft. speed: add it to Speed.','fast-hero|improved increased speed':'another +5 ft. speed.','fast-hero|advanced increased speed':'another +5 ft. speed.',
   'tough-hero|robust':'+1 hit point per Tough level: include it in your hit points.',
   'smart-hero|ninjutsu':'+1 on Ninjutsu checks to perform and +2 to identify techniques (situational, so not added to the skill).',
   'charismatic-hero|genjutsu':'+1 on Genjutsu checks to perform and +2 to identify (situational, so not added to the skill).'};
@@ -1126,11 +1130,11 @@ function talCheck(cl,pre,chosen){ // chosen: talents already taken in this class
   return out; }
 function skillLabels(c,filter){ return [...new Set(c.skills.filter(s=>!filter||filter(s.n)).map(s=>s.n+(s.sub?` (${s.sub})`:'')))]; }
 function featFx(c){
-  const fx={sv:{fort:[],ref:[],will:[]},init:[],chakra:[],reserve:[],rep:[],sk:{},dc:{},learn:{},hand:[]};
+  const fx={sv:{fort:[],ref:[],will:[]},init:[],speed:[],chakra:[],reserve:[],rep:[],sk:{},dc:{},learn:{},hand:[]};
   const add=(arr,amt,f)=>arr.push([amt,f]);
   for(const raw of [...c.feats,...bonusFeats(c).map(x=>x[0])]){ const f=raw.toLowerCase().trim(), base=f.replace(/\s*\(.*\)$/,''), nm=(BD.ft[base]||{}).n||raw;
     const e=FEAT_NUM[base];
-    if(e){ for(const k in e.sv||{}) add(fx.sv[k],e.sv[k],nm); for(const k of ['init','chakra','reserve','rep']) if(e[k]) add(fx[k],e[k],nm);
+    if(e){ for(const k in e.sv||{}) add(fx.sv[k],e.sv[k],nm); for(const k of ['init','speed','chakra','reserve','rep']) if(e[k]) add(fx[k],e[k],nm);
       for(const k in e.sk||{}) add(fx.sk[k]=fx.sk[k]||[],e.sk[k],nm); for(const k in e.dc||{}) add(fx.dc[k]=fx.dc[k]||[],e.dc[k],nm); }
     for(const s of (typeof SKILL_FEATS!=='undefined'&&SKILL_FEATS[base])||[]) add(fx.sk[s]=fx.sk[s]||[],2,nm);
     if(base==='genius ninja'){ const m=raw.match(/\((.+)\)/); const t=m&&TTYPES.find(([t])=>t.toLowerCase()===m[1].trim().toLowerCase());
@@ -1152,7 +1156,7 @@ function calc(c){
     if(D.sizeR) (FX.sk.Hide=FX.sk.Hide||[]).push([4*D.sizeR,rn+' size']); }
   if(OCC&&OCC.rep) FX.rep.push([OCC.rep,'occupation']);
   for(const t of c.tal){ const cl=BD.cls[t.c]; if(!cl||!c.classes.some(k=>k.c===t.c)) continue; const e=TAL_NUM[talKey(t.c,t.n)], tn='talent: '+t.n;
-    if(e){ for(const k in e.sk||{}) (FX.sk[k]=FX.sk[k]||[]).push([e.sk[k],tn]); for(const k of ['chakra','reserve']) if(e[k]) FX[k].push([e[k],tn]);
+    if(e){ for(const k in e.sk||{}) (FX.sk[k]=FX.sk[k]||[]).push([e.sk[k],tn]); for(const k of ['chakra','reserve','speed']) if(e[k]) FX[k].push([e[k],tn]);
       for(const k in e.learn||{}) (FX.learn[k]=FX.learn[k]||[]).push([e.learn[k],tn]); }
     if(talNeedsSkill(t)&&t.x){ const m=t.x.match(/^(.+?) \((.+)\)$/), key=m?m[1]+' ('+m[2].trim().toLowerCase()+')':t.x;
       const amt=/savant/i.test(t.n)?n0((c.classes.find(k=>k.c===t.c)||{}).lv):3; (FX.sk[key]=FX.sk[key]||[]).push([amt,tn]); }
@@ -1177,6 +1181,11 @@ function calc(c){
   D.touch=D.def-n0(c.def.equip)-D.nat;
   D.flat=D.def-Math.max(0,D.dexDef);
   D.init=M('dex')+n0(c.initMisc)+S(FX.init);
+  for(const k of c.classes){ const cl=BD.cls[k.c]; if(!cl||!cl.ab) continue; let best=0;
+    for(const [l,n] of cl.ab){ if(l>n0(k.lv)) continue; const m=n.match(/increased? speed \((\d+) feet\)/i); if(m) best=Math.max(best,+m[1]); else if(cl.id==='skirmisher'&&/^increased speed$/i.test(n)) best=Math.max(best,10); }
+    if(best) FX.speed.push([best,cl.n+' class ability']); }
+  { const asp=n0(c.armor&&c.armor.speed); if(asp>0&&asp<30) FX.speed.push([asp-30,'armor']); }
+  D.speedBase=(RACE&&RACE.spd)||30; D.speed=D.speedBase+S(FX.speed)+n0(c.speedMisc);
   D.saves={fort:D.fort+M('con')+n0(c.saves.fort)+S(FX.sv.fort),ref:D.ref+M('dex')+n0(c.saves.ref)+S(FX.sv.ref),will:D.will+M('wis')+n0(c.saves.will)+S(FX.sv.will)};
   D.melee=D.bab+M('str')+D.size+n0(c.atk.melee); D.ranged=D.bab+M('dex')+D.size+n0(c.atk.ranged);
   D.featGen=D.level?1+Math.floor(D.level/3):0; D.featCls=D.featCls||0; D.talents=D.talents||0;
@@ -1352,7 +1361,7 @@ function sheetHTML(){
   <datalist id="dlRace">${BD.races.map(o=>`<option value="${esc(o.n)}">`).join('')}</datalist>
   <section class="sbox"><h4>Character</h4><div class="g4">
     <label class="w2">Character name${inp('name',c.name)}</label><label>Player${inp('player',c.player)}</label><label>Campaign${inp('campaign',c.campaign)}</label>
-    <label>Starting occupation ${occ?`<a class="x" href="${occ.h}">↗</a>`:''}${ro?'':`<button class="cmini pkinl" data-pick="occupation:char">Browse</button>`}${inp('occupation',c.occupation,{list:'dlOcc'})}${occ&&occ.s?`<small class="fsum">${esc(occ.s)}</small>`:''}</label><label>Race ${race?`<a class="x" href="${race.h}">↗</a>`:''}${ro?'':`<button class="cmini pkinl" data-pick="race:char">Browse</button>`}${inp('race',c.race,{list:'dlRace'})}${race&&race.f?`<small class="fsum">${esc(race.f.filter(x=>x[0]!=='Size').map(x=>x[1]).join(' · '))}</small>`:''}</label>
+    <label><span class="lhd">Occupation ${occ?`<a class="x" href="${occ.h}" title="Read the rules">↗</a>`:''}${ro?'':`<button class="cmini pkinl" data-pick="occupation:char">Browse</button>`}</span>${inp('occupation',c.occupation,{list:'dlOcc'})}${occ&&occ.s?`<small class="fsum">${esc(occ.s)}</small>`:''}</label><label><span class="lhd">Race ${race?`<a class="x" href="${race.h}" title="Read the rules">↗</a>`:''}${ro?'':`<button class="cmini pkinl" data-pick="race:char">Browse</button>`}</span>${inp('race',c.race,{list:'dlRace'})}${race&&race.s?`<small class="fsum">${esc(race.s)}</small>`:''}</label>
     <label>Experience points${inp('xp',c.xp,{num:1})}</label><label>Character level ${out('level','big')}</label></div>
     <div class="g7">${['age','gender','height','weight','eyes','hair','skin'].map(f=>`<label>${f[0].toUpperCase()+f.slice(1)}${inp(f,c[f])}</label>`).join('')}</div>
     ${originHTML(c,ro)}
@@ -1369,7 +1378,8 @@ function sheetHTML(){
   </div>
   <section class="sbox"><h4>Defense, initiative and attacks</h4>
     <div class="eq"><b>Defense</b> ${out('def','big')} = 10 + ${out('cdef')}<small>class</small> + ${inp('def.equip',c.def.equip,{num:1})}<small>equipment</small> + ${out('dexdef')}<small>Dex</small> + ${out('szr')}<small>size</small> + ${out('natr')}<small>natural</small> + ${inp('size',c.size,{num:1})}<small>other size</small> + ${inp('def.misc1',c.def.misc1,{num:1})}<small>misc</small> + ${inp('def.misc2',c.def.misc2,{num:1})}<small>misc</small> &nbsp; <b>Touch</b> ${out('touch','big')} <b>Flat-footed</b> ${out('flat','big')}</div>
-    <div class="eq"><b>Initiative</b> ${out('init','big')}${out('fx.init','fxb')} = ${out('m.dex')}<small>Dex</small> + ${inp('initMisc',c.initMisc,{num:1})}<small>misc</small> &nbsp; <b>Base attack</b> ${out('bab','big')} &nbsp; <b>Speed</b> ${inp('speed',c.speed,{num:1})} ft.</div>
+    <div class="eq"><b>Initiative</b> ${out('init','big')}${out('fx.init','fxb')} = ${out('m.dex')}<small>Dex</small> + ${inp('initMisc',c.initMisc,{num:1})}<small>misc</small> &nbsp; <b>Base attack</b> ${out('bab','big')} &nbsp; </div>
+    <div class="eq"><b>Speed</b> ${out('speed','big')}<small>ft.</small>${out('fx.speed','fxb')} = ${out('spdb')}<small>base (race)</small> + ${inp('speedMisc',c.speedMisc,{num:1})}<small>misc</small></div>
     <div class="eq"><b>Melee</b> ${out('melee','big')} = ${out('bab1')}<small>base attack</small> + ${out('m.str')}<small>Str</small> + ${out('sz1')}<small>size</small> + ${inp('atk.melee',c.atk.melee,{num:1})}<small>misc</small></div>
     <div class="eq"><b>Ranged</b> ${out('ranged','big')} = ${out('bab2')}<small>base attack</small> + ${out('m.dex')}<small>Dex</small> + ${out('sz2')}<small>size</small> + ${inp('atk.ranged',c.atk.ranged,{num:1})}<small>misc</small></div>
     <table class="st saves"><tr><td></td><th>Total</th><th>Base</th><th>Ability</th><th>Misc</th></tr>${saveRow('fort','Fortitude','con')}${saveRow('ref','Reflex','dex')}${saveRow('will','Will','wis')}</table>
@@ -1404,7 +1414,7 @@ function refresh(){ // recompute every derived number on the sheet
   set('level',D.level); set('chakra',D.chakra); set('reserve',D.reserve);
   const cl0=BD.cls[(c.classes[0]||{}).c]; set('hphint',cl0&&cl0.hd?`1st level: ${cl0.hd} + Con modifier (${sgn(D.ab.con.e)}). Each later level: roll the class's Hit Die + Con modifier.`:'');
   set('def',D.def); set('cdef',sgn(D.cdef)); set('dexdef',sgn(D.dexDef)); set('touch',D.touch); set('flat',D.flat);
-  set('init',sgn(D.init)); set('bab',D.babStr); set('bab1',sgn(D.bab)); set('bab2',sgn(D.bab)); set('sz1',sgn(D.size)); set('sz2',sgn(D.size)); set('szr',sgn(D.sizeR)); set('natr',sgn(D.nat));
+  set('init',sgn(D.init)); set('speed',D.speed); set('spdb',D.speedBase); set('bab',D.babStr); set('bab1',sgn(D.bab)); set('bab2',sgn(D.bab)); set('sz1',sgn(D.size)); set('sz2',sgn(D.size)); set('szr',sgn(D.sizeR)); set('natr',sgn(D.nat));
   set('melee',sgn(D.melee)); set('ranged',sgn(D.ranged));
   for(const k of ['fort','ref','will']){ set('sv.'+k,sgn(D.saves[k])); set('bs.'+k,sgn(D[k])); set('sa.'+k,sgn(D.ab[{fort:'con',ref:'dex',will:'wis'}[k]].e)); }
   set('rep',sgn(D.repTot)); set('maxr',D.maxR); set('maxx',D.maxX);
@@ -1418,11 +1428,11 @@ function refresh(){ // recompute every derived number on the sheet
   const FX=D.fx, agg=a=>{ const m=new Map(); (a||[]).forEach(([n,f])=>m.set(f,(m.get(f)||0)+n)); return [...m].map(([f,n])=>[n,f]); }, tag=a=>a&&a.length?agg(a).map(([n,f])=>`${sgn(n)} ${f}`).join(', '):'';
   D.sk.forEach((s,i)=>set(`sk.${i}.fx`,s.fb?`incl. ${tag(s.fl)}`:''));
   for(const k of ['fort','ref','will']) set('fx.sv.'+k,FX.sv[k].length?`incl. ${tag(FX.sv[k])}`:'');
-  for(const k of ['init','chakra','reserve','rep']) set('fx.'+k,FX[k].length?`incl. ${tag(FX[k])}`:'');
+  for(const k of ['init','speed','chakra','reserve','rep']) set('fx.'+k,FX[k].length?`incl. ${tag(FX[k])}`:'');
   const box=SH.el.querySelector('[data-fxlist]'); if(box){
     const auto=[]; const seen=new Set();
     const note=(arr,what)=>agg(arr).forEach(([n,f])=>auto.push(`${sgn(n)} ${what} <i>(${esc(f)})</i>`));
-    note(FX.sv.fort,'Fortitude'); note(FX.sv.ref,'Reflex'); note(FX.sv.will,'Will'); note(FX.init,'Initiative'); note(FX.chakra,'chakra pool'); note(FX.reserve,'chakra reserve'); note(FX.rep,'Reputation');
+    note(FX.sv.fort,'Fortitude'); note(FX.sv.ref,'Reflex'); note(FX.sv.will,'Will'); note(FX.init,'Initiative'); note(FX.speed,'ft. speed'); note(FX.chakra,'chakra pool'); note(FX.reserve,'chakra reserve'); note(FX.rep,'Reputation');
     for(const k in FX.sk) note(FX.sk[k],k); for(const k in FX.dc) note(FX.dc[k],k+' save DC'); for(const k in FX.learn) note(FX.learn[k],k+' Learn checks');
     box.innerHTML=(auto.length?`<p class="small"><b>Added to the sheet automatically:</b> ${auto.join(' · ')}</p>`:'')
       +(FX.hand.length?`<p class="small"><b>Add these yourself:</b></p><ul class="small fxhand">${FX.hand.map(([n,t])=>`<li><b>${esc(n)}</b>: ${esc(t)}</li>`).join('')}</ul>`:'')

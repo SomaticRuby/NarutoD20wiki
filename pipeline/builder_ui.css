@@ -73,3 +73,6 @@ output.fxb:empty{display:none}
 .tlist{list-style:none;padding:0;margin:4px 0 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 16px}
 .tlist li{line-height:1.3}.tlist select{width:auto;display:inline-block;font-size:12px;padding:1px 4px}
 .lvtag{display:inline-block;font-size:11px;background:var(--chip);border-radius:4px;padding:0 5px;color:var(--muted);margin-right:2px}
+.sbox label .lhd{display:flex;align-items:center;gap:6px;min-height:20px;white-space:nowrap}
+.sbox label .lhd a.x{text-decoration:none;font-size:12px;line-height:1}
+.sbox label .lhd button.pkinl{margin:0}
