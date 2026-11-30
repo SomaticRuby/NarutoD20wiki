@@ -19,6 +19,10 @@ Core d20 Modern rules text is Open Game Content under the Open Game License v1.0
 
 `#characters` on the site. `pipeline/builder_data.py` writes `site/builder.json` (class tables, class skills, skills, feats, occupations, races) after `export_site.py`.
 The builder's code lives in `pipeline/builder_ui.js` and `pipeline/builder_ui.css`; `pipeline/inject_builder.py` copies them into `site/index.html` between the BUILDER markers.
+
+## NPC builder
+
+`#npcs` on the site (World & GM menu). It makes statblocks for classed NPCs and creatures (creature types, minion/elite/boss/solo roles), saved in the browser and exported as text, Discord-formatted text or printed cards. Code: `pipeline/npc_ui.js` and `pipeline/npc_ui.css`, copied into `site/index.html` by `pipeline/inject_npc.py` (run after `inject_builder.py`). It reuses `builder.json`.
 Characters are saved in the browser (localStorage). They are shared as links or codes that hold the whole sheet (compressed JSON), and backed up as `.naruto-d20.json` files. The site declares the artifact `downloads` capability for file saves.
 
 ## Supplements

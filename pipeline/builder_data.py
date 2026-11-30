@@ -37,19 +37,31 @@ for p in P:
     if p["c"] not in (3, 9, 11) or not tbls:
         continue
     c = {"id": p["id"], "n": p["t"]}
+    hdr = [cell(x).lower() for x in tbls[0]["rows"][0]["c"]]
+    col = lambda *ks: next((i for i, h in enumerate(hdr) if all(k in h for k in ks)), None)
+    ix = [col("attack"), col("fort"), col("ref"), col("will"), col("defense"), col("reputation"), col("special")]
+    rows = [[cell(x) for x in r["c"]] for r in tbls[0]["rows"][1:] if not r.get("h")]
+    rows = [r for r in rows if re.match(r"\d+(st|nd|rd|th)", r[0].strip())]
+    ok = None not in ix[:4] and rows and len(rows) in (3, 5, 7, 10) and all(len(r) == len(hdr) for r in rows)
+    if ok:
+        c["t"] = [[num(r[ix[0]]), num(r[ix[1]]), num(r[ix[2]]), num(r[ix[3]]), num(r[ix[4]]) if ix[4] is not None else 0,
+                   num(r[ix[5]]) if ix[5] is not None else 0, r[ix[6]] if ix[6] is not None else ""] for r in rows]
+    for b in p["b"]:
+        t = T(b)
+        m = re.search(r"gains? 1d(\d+) hit points per level", t)
+        if m and "hd" not in c: c["hd"] = int(m.group(1))
+        m = re.match(r"Skill Points at Each Level:?\s*(\d+) \+ Int", t)
+        if m and "sp" not in c: c["sp"] = int(m.group(1))
+        if "cs" not in c and ("class skills" in t and "key ability" in t or t.startswith(f"The {p['t']}'s class skills")):
+            c["cs"] = sorted({n for n in skill_names if re.search(re.escape(n) + r"\b", t)})
+            if not c["cs"]: c["cs_next"] = True                      # the list is in the next paragraph
+        elif c.pop("cs_next", False):
+            c["cs"] = sorted({n for n in skill_names if re.search(re.escape(n) + r"\b", t)})
     if p["c"] == 3:
-        rows = [[cell(x) for x in r["c"]] for r in tbls[0]["rows"][1:]]
-        assert len(rows) == 10, p["t"]
-        c["t"] = [[num(r[1]), num(r[2]), num(r[3]), num(r[4]), num(r[6]), num(r[7]), r[5]] for r in rows]
-        for b in p["b"]:
-            t = T(b)
-            m = re.search(r"gains 1d(\d+) hit points per level", t)
-            if m: c["hd"] = int(m.group(1))
-            m = re.match(r"Skill Points at Each Level: (\d+) \+ Int", t)
-            if m: c["sp"] = int(m.group(1))
-            if "class skills" in t and "key ability" in t or t.startswith(f"The {p['t']}'s class skills"):
-                c["cs"] = sorted({n for n in skill_names if re.search(re.escape(n) + r"\b", t)})
-        assert all(k in c for k in ("hd", "sp", "cs")), (p["t"], c.keys())
+        assert len(c.get("t", [])) == 10 and all(k in c for k in ("hd", "sp", "cs")), (p["t"], c.keys())
+    if not all(k in c for k in ("t", "hd", "sp", "cs")):
+        print("  incomplete class data:", p["t"], [k for k in ("t", "hd", "sp", "cs") if k not in c])
+        c = {"id": p["id"], "n": p["t"]}
     classes.append(c)
 
 def heads(pid, lvl=2):

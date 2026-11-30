@@ -1,0 +1,22 @@
+.npwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:18px;align-items:start}
+.npside{position:sticky;top:8px;max-height:calc(100vh - var(--hh,60px) - 24px);overflow:auto}
+.npside h4{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.npccard{border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;background:var(--panel);padding:10px 14px 12px;font-size:13.5px;line-height:1.45;margin:0 0 14px;break-inside:avoid}
+.nchead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:4px}
+.ncname{font-family:Georgia,serif;font-size:19px;font-weight:700}.nccr{white-space:nowrap;font-size:13px}
+.nctype{color:var(--muted);font-style:italic;margin-bottom:6px}.ncdesc{margin:0 0 6px}
+.npccard p{margin:0 0 5px}.ncline b,.ncx b{color:var(--accent)}.ncnotes{white-space:pre-wrap;border-top:1px dashed var(--line);padding-top:5px}
+.natk label{flex-direction:column!important;align-items:stretch!important}.natk label input{width:110px}.natk label input.num{width:60px}
+.sheet label.inl{display:inline-flex;flex:none;flex-direction:row;align-items:center;gap:4px;text-transform:none;font-size:13px;letter-spacing:0;color:var(--ink);margin-right:8px}.sheet label.inl input[type=checkbox]{width:auto;min-width:0;margin:0}.sheet label.inl input:not([type=checkbox]){width:70px}
+.sheet .eq input:not(.num){width:auto;min-width:150px}
+.crow label input[type=checkbox]{margin:0}
+#npAll{display:none}
+@media (max-width:1000px){.npwrap{grid-template-columns:1fr}.npside{position:static;max-height:none}}
+@media print{
+  body.npcprinting header,body.npcprinting #side,body.npcprinting .crumb,body.npcprinting .stools,body.npcprinting .npced,body.npcprinting .npside h4,body.npcprinting #view>:not(.npwrap):not(#npAll),body.npcprinting .report{display:none!important}
+  body.npcprinting .npwrap{display:block}body.npcprinting .npside{position:static;max-height:none;overflow:visible}
+  body.npcprinting #npAll{display:block}
+  .npccard{border-color:#999;border-top-color:#333;background:none;font-size:11pt}.ncline b,.ncx b{color:#000}
+}
+.sheet label output{text-transform:none;letter-spacing:0}
+.nstats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;padding:8px 10px;background:var(--aside);border-radius:8px}.nstats b{font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}

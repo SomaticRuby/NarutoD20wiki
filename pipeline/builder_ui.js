@@ -169,7 +169,7 @@ function sheetHTML(){
     <label>Experience points${inp('xp',c.xp,{num:1})}</label><label>Character level ${out('level','big')}</label></div>
     <div class="g7">${['age','gender','height','weight','eyes','hair','skin'].map(f=>`<label>${f[0].toUpperCase()+f.slice(1)}${inp(f,c[f])}</label>`).join('')}</div>
     <h5>Classes and levels</h5>${classRows}${ro?'':`<button class="cmini" id="addClass">+ Add a class</button>
-    <p class="muted small">Classes marked * have tables the builder can't read yet: pick it, then type its numbers for your level.</p>`}</section>
+    <p class="muted small">For a class that isn't in the list, pick <i>Other class</i> and type its numbers from its table.</p>`}</section>
   <div class="scols">
   <section class="sbox"><h4>Abilities</h4><table class="st abil"><tr><td></td><th>Score</th><th>Modifier</th><th>Temp score</th><th>Temp mod</th></tr>${abilRows}</table>
     <p class="muted small">Modifier = (score − 10) ÷ 2, rounded down. A temporary score, if filled in, is used instead everywhere else.</p></section>
