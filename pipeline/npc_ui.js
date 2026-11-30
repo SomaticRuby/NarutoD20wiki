@@ -13,6 +13,10 @@ const ROLES={normal:['Normal',0,0],minion:['Minion',0,0],elite:['Elite',1,0],bos
 const ROLE_HREF={minion:'minion-subtype',elite:'elite-subtype',boss:'boss-subtype',solo:'solo-subtype'};
 const TECH_SKILL={'Ninjutsu':'Ninjutsu','Genjutsu':'Genjutsu','Taijutsu':'Taijutsu','Fuinjutsu':'Fuinjutsu','Chakra Control':'Chakra Control','Training':'Taijutsu','Hachimon Tonkou':'Taijutsu','Senjutsu':'Chakra Control'};
 const TECH_LABEL={'Chakra Control':'Control'};
+const SKILL_FEATS={'acrobatic':['Jump','Tumble'],'alertness':['Listen','Spot'],'animal affinity':['Handle Animal','Ride'],'athletic':['Climb','Swim'],'attentive':['Investigate','Sense Motive'],
+  'cautious':['Demolitions','Disable Device'],'confident':['Gamble','Intimidate'],'deceptive':['Bluff','Disguise'],'focused':['Balance','Concentration'],'gearhead':['Computer Use','Repair'],
+  'guide':['Navigate','Survival'],'medical expert':['Treat Injury'],'meticulous':['Forgery','Search'],'nimble':['Escape Artist','Sleight of Hand'],'stealthy':['Hide','Move Silently'],
+  'studious':['Decipher Script','Research'],'trustworthy':['Diplomacy','Gather Information']};
 
 function blankNpc(kind){
   const cr=kind==='creature';
@@ -20,7 +24,7 @@ function blankNpc(kind){
     size:'Medium',ctype:cr?'Magical Beast':'Humanoid',subtype:cr?'':'Human',hd:cr?2:0,good:null,
     classes:cr?[]:[{c:'strong-hero',lv:1,ord:false}],
     abil:Object.fromEntries(ABL.map(a=>[a,cr&&a==='int'?'2':'10'])),
-    hpOver:'',natural:0,equip:0,maxdex:'',defMisc:0,defMiscLbl:'',defNote:'',initMisc:0,speed:'30 ft.',fs:'',reach:'',grapMisc:0,
+    hpOver:'',hpMisc:0,babMisc:0,sa:'',natural:0,equip:0,maxdex:'',defMisc:0,defMiscLbl:'',defNote:'',initMisc:0,speed:'30 ft.',fs:'',reach:'',grapMisc:0,
     attacks:[cr?{name:'bite',kind:'natural',dice:'1d6',n:1,ab:'',sm:'',am:0,dm:0,note:''}:{name:'unarmed',kind:'melee',dice:'1d3',n:1,ab:'',sm:'',am:0,dm:0,note:'nonlethal'}],
     sq:'',al:'',saveMisc:{fort:0,ref:0,will:0},ap:'',cpOver:'',cpMisc:0,repMisc:0,wealth:'',
     occupation:'',skills:[],feats:[],talents:'',techs:[],equipment:'',notes:''};
@@ -55,7 +59,8 @@ function npcCalc(n){
     if(k.ord){ Lo+=lv; name=name.replace(/ Hero$/,'')+' Ordinary'; } else Lh+=lv;
     segs.push({n:lv,d,sp}); R.cls.push(`${name} ${lv}`); });
   const L=Lh+Lo, HD=H+L; R.L=L; R.HD=HD; R.Lh=Lh; R.Lo=Lo; R.cs=cs;
-  const feats=n.feats.map(f=>f.toLowerCase()), has=f=>feats.includes(f.toLowerCase()), count=f=>feats.filter(x=>x===f.toLowerCase()).length;
+  const feats=n.feats.map(f=>f.toLowerCase().trim()), has=f=>feats.includes(f.toLowerCase()), count=f=>feats.filter(x=>x===f.toLowerCase()).length;
+  bab+=n0(n.babMisc);
   // hit points
   const con=R.ab.con.none?0:M('con'), tough=count('toughness');
   let hp=0; const hdTxt=[];
@@ -69,15 +74,15 @@ function npcCalc(n){
     hdTxt.push(`${s.n}d${s.d}${c?(c>0?'+':'')+c:''}`); });
   if(role==='minion') hp+=con;
   const tEach={minion:1,boss:5,solo:10}[role]||3; if(tough){ hp+=tough*tEach; hdTxt.push(String(tough*tEach)); }
-  R.hpCalc=Math.max(1,hp); R.hp=n.hpOver!==''&&n.hpOver!=null?n0(n.hpOver):R.hpCalc; R.hdTxt=hdTxt.join(' plus ')||'—';
+  R.hpCalc=Math.max(1,hp)+n0(n.hpMisc); R.hp=n.hpOver!==''&&n.hpOver!=null?n0(n.hpOver):R.hpCalc; R.hdTxt=hdTxt.join(' plus ')||'—';
   // defense
   const sz=SZ[n.size]||SZ.Medium; R.sz=sz;
   const dexDef=n.maxdex===''||n.maxdex==null?M('dex'):Math.min(M('dex'),n0(n.maxdex));
   const luck=ROLES[role][1];
-  const parts=[[dexDef,'dex'],[cdef,'class'],[sz[1],'size'],[n0(n.natural),'natural'],[n0(n.equip),'armor'],[luck,'luck'],[n0(n.defMisc),n.defMiscLbl||'misc']];
+  const parts=[[dexDef,'dex'],[cdef,'class'],[sz[1],'size'],[n0(n.natural)+count('improved natural armor'),'natural'],[n0(n.equip),'armor'],[luck,'luck'],[n0(n.defMisc),n.defMiscLbl||'misc']];
   R.def=10+parts.reduce((t,[v])=>t+v,0);
   R.defParts=parts.filter(([v,l])=>v||l==='dex').map(([v,l])=>`${signed(v)} ${l}`).join(', ');
-  R.touch=R.def-n0(n.natural)-n0(n.equip); R.flat=R.def-Math.max(0,dexDef);
+  R.touch=R.def-n0(n.natural)-count('improved natural armor')-n0(n.equip); R.flat=R.def-Math.max(0,dexDef);
   R.init=M('dex')+n0(n.initMisc)+(has('improved initiative')?4:0);
   R.bab=bab; R.grap=R.ab.str.none?null:bab+M('str')+sz[2]+n0(n.grapMisc);
   const sl=ROLES[role][2];
@@ -85,9 +90,11 @@ function npcCalc(n){
     will:will+M('wis')+sl+n0(n.saveMisc.will)+(has('iron will')?2:0)};
   // attacks
   const iter=b=>{ const a=[b]; for(let x=b-5;x>0&&a.length<4;x-=5) a.push(x); return a; };
+  const wf=feats.map(f=>(f.match(/^weapon focus \((.+)\)$/)||[])[1]).filter(Boolean);
   R.atk=n.attacks.map(a=>{ const kind=a.kind||'melee', ranged=kind==='ranged';
+    const anm=(a.name||'').toLowerCase().trim(), focus=anm&&wf.some(w=>anm.includes(w)||w.includes(anm.replace(/s$/,'')))?1:0;
     const abil=a.ab||(ranged||has('weapon finesse')&&kind!=='ranged'&&/finesse|light/i.test(a.note||'')?'dex':'str');
-    const bonus=bab+(R.ab[abil]?M(abil):0)+sz[1]+n0(a.am)-(kind==='secondary'?5:0);
+    const bonus=bab+(R.ab[abil]?M(abil):0)+sz[1]+n0(a.am)+focus-(kind==='secondary'?5:0);
     const smul=a.sm!==''&&a.sm!=null?+a.sm:(ranged?0:kind==='secondary'?.5:1);
     const sb=R.ab.str.none?0:Math.floor(M('str')*smul); const db=sb+n0(a.dm);
     const dice=(a.dice||'').trim();
@@ -96,7 +103,7 @@ function npcCalc(n){
     const inner=`${dmg}${a.note?' '+a.note:''}${nm?', '+(cnt>1&&(kind==='natural'||kind==='secondary')?cnt+' '+nm:nm):''}`;
     const word=ranged?'ranged':'melee';
     const natural=kind==='natural'||kind==='secondary';
-    return {kind,natural,bonus,single:`${signed(bonus)} ${word} (${dmg}${a.note?' '+a.note:''}${nm?', '+nm:''})`,
+    return {kind,natural,bonus,sb,single:`${signed(bonus)} ${word} (${dmg}${a.note?' '+a.note:''}${nm?', '+nm:''})`,
       full:`${natural?signed(bonus):iter(bonus).map(signed).join('/')} ${word} (${inner})`}; });
   const weap=R.atk.filter(a=>!a.natural), nat=R.atk.filter(a=>a.natural);
   R.atkLine=R.atk.map(a=>a.single).join(' or ');
@@ -112,14 +119,14 @@ function npcCalc(n){
     if(has('improved chakra pool')) R.notes.push('Improved Chakra Pool is not added automatically: type its bonus in “Bonus chakra”.');
   }
   R.cpCalc=cp+n0(n.cpMisc); R.cp=n.cpOver!==''&&n.cpOver!=null?n0(n.cpOver):R.cpCalc;
-  R.rep=rep+n0(n.repMisc); R.learn=HD;
+  R.rep=rep+n0(n.repMisc)+3*count('renown'); R.learn=HD;
   // skills
   const spPer=s=>Math.max(1,s+M('int'));
   let budget=0; segs.forEach((s,i)=>{ const per=s.racial?(R.ab.int.none?0:spPer(ct[3])):spPer(s.sp); budget+=i===0?per*(s.n+3):per*s.n; });
   R.spBudget=budget; R.spSpent=0; R.maxRanks=HD+3;
-  R.sk=n.skills.map(s=>{ const meta=BD.sk[s.n]||{ab:'None'}; const r=n0(s.r); const cross=L&&!H&&!cs.has(s.n);
+  R.sk=n.skills.map(s=>{ const meta=BD.sk[s.n]||{ab:'None'}; const r=n0(s.r); const cross=L&&!H&&!cs.has(s.n); const fb=2*[...new Set(feats)].filter(f=>(SKILL_FEATS[f]||[]).includes(s.n)).length;
     R.spSpent+=cross?r*2:r; const am=meta.ab==='None'?0:M(meta.ab.toLowerCase());
-    return {tot:r+am+n0(s.m),r,cross,over:r>(cross?R.maxRanks/2:R.maxRanks)}; });
+    return {tot:r+am+n0(s.m)+fb,r,cross,fb,over:r>(cross?R.maxRanks/2:R.maxRanks)}; });
   R.featBudget=HD?1+Math.floor(HD/3):0;
   // CR
   R.crCalc=H?'':Lh?String(Lh+Lo):Lo?(Lo>1?String(Lo-1):'1/2'):'';
@@ -138,14 +145,14 @@ function npcParts(n){ const R=npcCalc(n), A=R.ab;
   const fs=(n.fs||'').trim()||R.sz[3], reach=(n.reach||'').trim()||R.sz[4];
   const line=[...(R.cls.length?[R.cls.join('/')]:[]),`CR ${R.cr}`,npcType(n),`HD ${R.hdTxt}`,`hp ${R.hp}`,`Init ${signed(R.init)}`,`Spd ${n.speed||'30 ft.'}`,
     `Defense ${R.def}${n.defNote?', '+n.defNote:''} (${R.defParts}), Touch ${R.touch}, Flat-Footed ${R.flat}`,`BAB ${signed(R.bab)}`,`Grap ${R.grap==null?'—':signed(R.grap)}`,
-    ...(R.atkLine?[`Atk ${R.atkLine}`,`Full Atk ${R.fullLine}`]:[]),`FS ${fs}`,`Reach ${reach}`,
+    ...(R.atkLine?[`Atk ${R.atkLine}`,`Full Atk ${R.fullLine}`]:[]),`FS ${fs}`,`Reach ${reach}`,...(n.sa?[`SA ${n.sa}`]:[]),
     ...([n.sq,n.role==='minion'?'half damage (minion)':''].filter(Boolean).length?[`SQ ${[n.sq,n.role==='minion'?'half damage (minion)':''].filter(Boolean).join(', ')}`]:[]),
     `AL ${n.al||'none'}`,`SV Fort ${signed(R.saves.fort)}, Ref ${signed(R.saves.ref)}, Will ${signed(R.saves.will)}`,`AP ${R.ap}`,`CP ${R.cp}`,`Rep ${signed(R.rep)}`,
     ...(n.wealth!==''&&n.wealth!=null?[`Wealth ${signed(n0(n.wealth))}`]:[]),...(R.L||n.techs.length?[`Learn ${signed(R.learn)}`]:[]),
     ABL.map(a=>`${AB3[a]} ${A[a].none?'—':A[a].s}`).join(', ')];
   const extra=[];
   if(n.occupation) extra.push(['Occupation',n.occupation]);
-  const sk=n.skills.map((s,i)=>s.n?`${s.n}${s.sub?` (${s.sub})`:''} ${signed(R.sk[i].tot)} (${R.sk[i].r})`:'').filter(Boolean);
+  const sk=n.skills.map((s,i)=>s.n?`${s.n}${s.sub?` (${s.sub})`:''} ${signed(R.sk[i].tot)}${s.x?` (${s.x})`:''}${s.r===''&&n.imported?'':` (${R.sk[i].r})`}`:'').filter(Boolean);
   if(sk.length) extra.push(['Skills',sk.join(', ')]);
   if(n.feats.length) extra.push(['Feats',n.feats.join(', ')]);
   if(n.talents) extra.push(['Talents',n.talents]);
@@ -156,7 +163,7 @@ function npcParts(n){ const R=npcCalc(n), A=R.ab;
 function npcText(n,md){ const {line,extra}=npcParts(n); const b=s=>md?`**${s}**`:s;
   return [b(n.name||'Unnamed NPC'),...(n.desc?[md?`*${n.desc}*`:n.desc]:[]),line.join('; ')+'.',...extra.map(([k,v])=>`${b(k+':')} ${v}${/[.!?]$/.test(v)?'':'.'}`),...(n.notes?['',n.notes]:[])].join('\n'); }
 function npcCard(n){ const {R,line,extra}=npcParts(n);
-  const ln=line.map(s=>{ const m=s.match(/^(CR|HD|hp|Init|Spd|Defense|BAB|Grap|Atk|Full Atk|FS|Reach|SQ|AL|SV|AP|CP|Rep|Wealth|Learn) (.*)$/s);
+  const ln=line.map(s=>{ const m=s.match(/^(CR|HD|hp|Init|Spd|Defense|BAB|Grap|Atk|Full Atk|FS|Reach|SA|SQ|AL|SV|AP|CP|Rep|Wealth|Learn) (.*)$/s);
     return m?`<b>${m[1]}</b> ${esc(m[2])}`:esc(s); });
   const head=R.cls.length?ln.shift():'', cr=ln.shift(), type=ln.shift();
   return `<div class="npccard"><div class="nchead"><span class="ncname">${esc(n.name||'Unnamed NPC')}</span><span class="nccr">${cr}</span></div>
@@ -170,12 +177,15 @@ function showNpcs(msg){
   $('#view').innerHTML=`<div class="crumb"><a href="#friends-and-foes">Friends and Foes</a> · NPC Builder</div><h2>NPC Builder</h2>
   ${msg?`<p class="cmsg">${esc(msg)}</p>`:''}
   <p>Make statblocks for NPCs and creatures. Pick classes or a creature type, set ability scores, and the builder works out hit points, Defense, saves, attacks, chakra and skill totals using the rules in <a class="x" href="#friends-and-foes">Friends and Foes</a> and <a class="x" href="#creature-types-and-subtypes">Creature Types</a>. Any number can be overridden. Copy the finished block as text or print it as a card. NPCs are saved in this browser.</p>
-  <div class="cbtns"><button class="cbtn pri" data-newnpc="npc">+ New NPC (classes)</button><button class="cbtn pri" data-newnpc="creature">+ New creature</button>${list.length?'<button class="cbtn" id="npPrintAll">Print all as cards</button>':''}</div>
+  <div class="cbtns"><button class="cbtn pri" id="npImport">Start from the book or a statblock…</button><button class="cbtn" data-newnpc="npc">+ Blank NPC (classes)</button><button class="cbtn" data-newnpc="creature">+ Blank creature</button>${list.length?'<button class="cbtn" id="npPrintAll">Print all as cards</button>':''}</div>
   ${list.length?`<ul class="clist">${list.map(x=>{ let R; try{ R=npcCalc(normNpc(x)); }catch(e){ R={cr:'?',cls:[]}; }
     return `<li><a class="x" href="#npc/${esc(x.id)}"><b>${esc(x.name||'Unnamed NPC')}</b></a><span>CR ${esc(R.cr)} · ${esc(R.cls.length?R.cls.join('/'):npcType(normNpc(x)))}</span>
       <button class="cmini" data-dupnpc="${esc(x.id)}">Duplicate</button><button class="cmini" data-delnpc="${esc(x.id)}">Delete</button></li>`; }).join('')}</ul>`:'<p class="muted">No NPCs yet.</p>'}
   <div id="npAll" class="npprint"></div>`;
+  $('#view .cbtns').insertAdjacentHTML('afterend','<div id="impBox"></div>');
   $('#view').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+    if(b.id==='npImport'){ showImport(); return; }
+    if(b.closest('#impBox')) return;
     if(d.newnpc){ const n=blankNpc(d.newnpc); saveNpc(n); location.hash='npc/'+n.id; }
     else if(d.dupnpc){ const n=normNpc(JSON.parse(JSON.stringify(myNpcs()[d.dupnpc]))); n.id=blankNpc().id; n.name=(n.name||'NPC')+' (copy)'; saveNpc(n); showNpcs(); }
     else if(d.delnpc){ const x=myNpcs()[d.delnpc]; if(!confirmDel(b,x)) return; const m2=myNpcs(); delete m2[d.delnpc]; LS.set(NPK,m2); showNpcs('Deleted '+(x.name||'the NPC')+'.'); }
@@ -208,7 +218,7 @@ function npcFormHTML(){
       <label>Attack misc${ni(`attacks.${i}.am`,a.am,{num:1})}</label><label>Damage misc${ni(`attacks.${i}.dm`,a.dm,{num:1})}</label>
       <label>Note${ni(`attacks.${i}.note`,a.note,{ph:'lethal, fire…'})}</label><button class="cmini" data-rmatk="${i}">×</button></div>`).join('');
   const skillRows=n.skills.map((s,i)=>{ const meta=BD.sk[s.n]; const r=R.sk[i];
-    return `<tr${r.over?' class="over"':''}><td class="sn">${meta?`<a class="x" href="${meta.h}">${esc(s.n)}</a>`:esc(s.n)}${meta&&meta.sub?` (${ni(`skills.${i}.sub`,s.sub,{ph:'specialty'})})`:''}${r.cross?' <span class="muted small">cross-class</span>':''}</td>
+    return `<tr${r.over?' class="over"':''}><td class="sn">${meta?`<a class="x" href="${meta.h}">${esc(s.n)}</a>`:esc(s.n)}${meta&&meta.sub?` (${ni(`skills.${i}.sub`,s.sub,{ph:'specialty'})})`:''}${r.cross?' <span class="muted small">cross-class</span>':''}${r.fb?` <span class="muted small">+${r.fb} feat</span>`:''}${s.x?` <span class="muted small">(${esc(s.x)})</span>`:''}</td>
       <td class="ab">${meta?meta.ab:''}</td><td><output class="big" data-o="sk.${i}">${signed(r.tot)}</output></td><td>${ni(`skills.${i}.r`,s.r,{num:1})}</td><td>${ni(`skills.${i}.m`,s.m,{num:1})}</td><td><button class="cmini" data-rmsk="${i}">×</button></td></tr>`; }).join('');
   const featList=n.feats.map((f,i)=>{ const m=BD.ft[f.toLowerCase()]; return `<li>${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)} <button class="cmini" data-rmfeat="${i}">×</button></li>`; }).join('');
   const techList=n.techs.map((id,i)=>{ const t=techOf(id); return `<li>${t?`<a class="x" href="#${t.id}">${esc(t.romaji)}</a> <span class="muted small">${esc(t.category||'')} ${esc(t.rank||'')}</span>`:esc(id)} <button class="cmini" data-rmtech="${i}">×</button></li>`; }).join('');
@@ -234,7 +244,7 @@ function npcFormHTML(){
     ${ABL.map(a=>`<tr><th>${AB3[a].toUpperCase()}<small>${ABFULL[a]}</small></th><td>${ni('abil.'+a,n.abil[a],{num:1})}</td><td><output class="big" data-o="m.${a}">${R.ab[a].none?'—':signed(R.ab[a].m)}</output></td></tr>`).join('')}</table>
     <p class="muted small">Type “—” for a creature with no score (constructs and undead have no Con; mindless creatures no Int).</p></section>
   <section class="sbox"><h4>Hit points, chakra and more</h4><div class="g3">
-    <label>Hit points<output class="big" data-o="hp">${R.hpCalc}</output></label><label>Override${ni('hpOver',n.hpOver,{num:1,ph:'auto'})}</label><span></span>
+    <label>Hit points<output class="big" data-o="hp">${R.hpCalc}</output></label><label>Bonus hit points${ni('hpMisc',n.hpMisc,{num:1})}</label><label>Override${ni('hpOver',n.hpOver,{num:1,ph:'auto'})}</label>
     <label>Chakra pool<output class="big" data-o="cp">${R.cpCalc}</output></label><label>Bonus chakra${ni('cpMisc',n.cpMisc,{num:1})}</label><label>Override${ni('cpOver',n.cpOver,{num:1,ph:'auto'})}</label>
     <label>Action points<output class="big" data-o="ap">${R.apCalc}</output></label><label>Override${ni('ap',n.ap,{num:1,ph:'auto'})}</label><span></span>
     <label>Reputation<output class="big" data-o="rep">${signed(R.rep)}</output></label><label>Reputation misc${ni('repMisc',n.repMisc,{num:1})}</label><label>Wealth bonus${ni('wealth',n.wealth,{num:1,ph:'none'})}</label></div>
@@ -247,8 +257,8 @@ function npcFormHTML(){
     <div class="g4"><label>Natural armor${ni('natural',n.natural,{num:1})}</label><label>Armor (equipment)${ni('equip',n.equip,{num:1})}</label><label>Armor max Dex${ni('maxdex',n.maxdex,{num:1,ph:'none'})}</label><label>Other Defense bonus${ni('defMisc',n.defMisc,{num:1})}</label>
       <label>Other bonus is…${ni('defMiscLbl',n.defMiscLbl,{ph:'dodge, deflection'})}</label><label class="w2">Extra Defense note${ni('defNote',n.defNote,{ph:'e.g. 22 melee'})}</label><label>Initiative misc${ni('initMisc',n.initMisc,{num:1})}</label>
       <label class="w2">Speed${ni('speed',n.speed,{ph:'30 ft., fly 60 ft. (good)'})}</label><label>Space${ni('fs',n.fs,{ph:R.sz[3]})}</label><label>Reach${ni('reach',n.reach,{ph:R.sz[4]})}</label>
-      <label>Grapple misc${ni('grapMisc',n.grapMisc,{num:1})}</label><label>Fort misc${ni('saveMisc.fort',n.saveMisc.fort,{num:1})}</label><label>Ref misc${ni('saveMisc.ref',n.saveMisc.ref,{num:1})}</label><label>Will misc${ni('saveMisc.will',n.saveMisc.will,{num:1})}</label></div>
-    <p class="muted small">Defense = 10 + Dex + class bonus + size + natural + armor + other${n.role!=='normal'?' + the role\'s luck bonus':''}. Grapple = base attack + Str + size + misc. Improved Initiative, Great Fortitude, Lightning Reflexes and Iron Will are added automatically when you list the feat.</p></section>
+      <label>Base attack misc${ni('babMisc',n.babMisc,{num:1})}</label><label>Grapple misc${ni('grapMisc',n.grapMisc,{num:1})}</label><label>Fort misc${ni('saveMisc.fort',n.saveMisc.fort,{num:1})}</label><label>Ref misc${ni('saveMisc.ref',n.saveMisc.ref,{num:1})}</label><label>Will misc${ni('saveMisc.will',n.saveMisc.will,{num:1})}</label></div>
+    <p class="muted small">Defense = 10 + Dex + class bonus + size + natural + armor + other${n.role!=='normal'?' + the role\'s luck bonus':''}. Grapple = base attack + Str + size + misc. Feats that change numbers are applied automatically: Toughness, Improved Initiative, Great Fortitude, Lightning Reflexes, Iron Will, Weapon Focus (weapon), Improved Natural Armor, Renown and the +2 skill feats such as Alertness and Stealthy.</p></section>
   <section class="sbox"><h4>Attacks</h4>${atkRows}<button class="cmini" id="addAtk">+ Add an attack</button>
     <p class="muted small">Attack = base attack + Str (Dex for ranged) + size + misc. Weapons get extra attacks at –5 in the full attack; natural attacks don't. Secondary natural attacks are at –5 and add half Str to damage. Put Weapon Focus, magic bonuses and the like in the misc boxes.</p></section>
   <section class="sbox"><h4>Skills <span class="muted small" data-o="sphint">${R.spSpent} of ${R.spBudget} skill points · max ${R.maxRanks} ranks</span></h4>
@@ -262,7 +272,7 @@ function npcFormHTML(){
     <p class="muted small">Grouped by type in the statblock, with the matching skill's total if the NPC has it.</p></section>
   </div>
   <section class="sbox"><h4>Everything else</h4><div class="g2">
-    <label>Special qualities (SQ)${ni('sq',n.sq,{area:1,rows:2,ph:'darkvision 60 ft., scent, sneak attack +2d6'})}</label><label>Allegiances (AL)${ni('al',n.al,{area:1,rows:2,ph:'Konoha, self'})}</label>
+    <label>Special attacks (SA)${ni('sa',n.sa,{area:1,rows:2,ph:'improved grab, pounce, rake (1d8+3)'})}</label><label>Special qualities (SQ)${ni('sq',n.sq,{area:1,rows:2,ph:'darkvision 60 ft., scent, DR 5/chakra'})}</label><label>Allegiances (AL)${ni('al',n.al,{area:1,rows:2,ph:'Konoha, self'})}</label>
     <label>Occupation${ni('occupation',n.occupation,{list:'dlOcc'})}</label><label>Talents and class abilities${ni('talents',n.talents,{area:1,rows:2})}</label>
     <label>Equipment${ni('equipment',n.equipment,{area:1,rows:2})}</label><label>Notes and tactics${ni('notes',n.notes,{area:1,rows:2})}</label></div></section>`;
 }
@@ -286,6 +296,7 @@ function openNpc(n){
   $('#view').classList.add('wide','xwide');
   $('#view').innerHTML=`<div class="crumb"><a href="#npcs">NPC Builder</a> · ${esc(NP.n.name||'Unnamed NPC')}</div>
     <div class="stools"><button class="cbtn pri" id="npCopy">Copy statblock</button><button class="cbtn" id="npCopyMd">Copy for Discord</button><button class="cbtn" id="npPrint">Print card</button><span class="muted small" id="npStat">Saved in this browser</span></div>
+    ${NP.n.imported?`<p class="cmsg">Imported${NP.n.from?` from <a class="x" href="#${esc(NP.n.from.pid)}">${esc(NP.n.from.src)}</a>`:''}. The numbers match the printed statblock: wherever the builder's maths differs from the book, the difference sits in a misc or bonus box. Feats you add now change the numbers on top of that. Anything the builder couldn't place is under <i>Notes and tactics</i>.</p>`:''}
     <div class="npwrap"><form class="sheet npced" autocomplete="off" onsubmit="return false"></form><aside class="npside"><h4>Statblock</h4><div id="npPrev" class="npprint"></div></aside></div>`;
   NP.el=$('#view .npced'); npcDraw();
   const copy=async(md,b)=>{ const t=npcText(NP.n,md); const ok=await copyText(t); b.textContent=ok?'Copied ✓':'Copy failed: select the text in the card'; setTimeout(()=>b.textContent=md?'Copy for Discord':'Copy statblock',1800); };

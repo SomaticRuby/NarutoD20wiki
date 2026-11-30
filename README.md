@@ -23,6 +23,8 @@ The builder's code lives in `pipeline/builder_ui.js` and `pipeline/builder_ui.cs
 ## NPC builder
 
 `#npcs` on the site (World & GM menu). It makes statblocks for classed NPCs and creatures (creature types, minion/elite/boss/solo roles), saved in the browser and exported as text, Discord-formatted text or printed cards. Code: `pipeline/npc_ui.js` and `pipeline/npc_ui.css`, copied into `site/index.html` by `pipeline/inject_npc.py` (run after `inject_builder.py`). It reuses `builder.json`.
+
+Importing: the "Start from the book or a statblock" button lists 215 statblocks from the core book and supplements (`site/presets.json`, made by `pipeline/npc_presets.py` after `export_site.py`) and also reads pasted statblocks in either book format. The parser is `pipeline/npc_import.js`. An imported statblock keeps the printed numbers: where the builder's maths differs, the difference goes into the misc and bonus fields, so feats added afterwards (Toughness, Alertness, Weapon Focus and so on) change the totals on top of the book's.
 Characters are saved in the browser (localStorage). They are shared as links or codes that hold the whole sheet (compressed JSON), and backed up as `.naruto-d20.json` files. The site declares the artifact `downloads` capability for file saves.
 
 ## Supplements

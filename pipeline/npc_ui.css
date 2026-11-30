@@ -20,3 +20,6 @@
 }
 .sheet label output{text-transform:none;letter-spacing:0}
 .nstats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;padding:8px 10px;background:var(--aside);border-radius:8px}.nstats b{font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.impbar{display:flex;gap:8px;margin:8px 0}.impbar input{flex:1;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}.impbar select{font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.implist{max-height:360px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+#npImp details{margin:8px 0}#npImp summary{cursor:pointer}

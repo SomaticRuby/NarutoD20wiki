@@ -250,6 +250,9 @@ tr:last-child td{border-bottom:none}
 }
 .sheet label output{text-transform:none;letter-spacing:0}
 .nstats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;padding:8px 10px;background:var(--aside);border-radius:8px}.nstats b{font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.impbar{display:flex;gap:8px;margin:8px 0}.impbar input{flex:1;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}.impbar select{font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.implist{max-height:360px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+#npImp details{margin:8px 0}#npImp summary{cursor:pointer}
 /*END-NPC-CSS*/
 .asidebox{background:var(--aside);border-left:3px solid var(--accent);border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:14px}
 .hl{animation:hl 2.2s ease-out}
@@ -1216,6 +1219,10 @@ const ROLES={normal:['Normal',0,0],minion:['Minion',0,0],elite:['Elite',1,0],bos
 const ROLE_HREF={minion:'minion-subtype',elite:'elite-subtype',boss:'boss-subtype',solo:'solo-subtype'};
 const TECH_SKILL={'Ninjutsu':'Ninjutsu','Genjutsu':'Genjutsu','Taijutsu':'Taijutsu','Fuinjutsu':'Fuinjutsu','Chakra Control':'Chakra Control','Training':'Taijutsu','Hachimon Tonkou':'Taijutsu','Senjutsu':'Chakra Control'};
 const TECH_LABEL={'Chakra Control':'Control'};
+const SKILL_FEATS={'acrobatic':['Jump','Tumble'],'alertness':['Listen','Spot'],'animal affinity':['Handle Animal','Ride'],'athletic':['Climb','Swim'],'attentive':['Investigate','Sense Motive'],
+  'cautious':['Demolitions','Disable Device'],'confident':['Gamble','Intimidate'],'deceptive':['Bluff','Disguise'],'focused':['Balance','Concentration'],'gearhead':['Computer Use','Repair'],
+  'guide':['Navigate','Survival'],'medical expert':['Treat Injury'],'meticulous':['Forgery','Search'],'nimble':['Escape Artist','Sleight of Hand'],'stealthy':['Hide','Move Silently'],
+  'studious':['Decipher Script','Research'],'trustworthy':['Diplomacy','Gather Information']};
 
 function blankNpc(kind){
   const cr=kind==='creature';
@@ -1223,7 +1230,7 @@ function blankNpc(kind){
     size:'Medium',ctype:cr?'Magical Beast':'Humanoid',subtype:cr?'':'Human',hd:cr?2:0,good:null,
     classes:cr?[]:[{c:'strong-hero',lv:1,ord:false}],
     abil:Object.fromEntries(ABL.map(a=>[a,cr&&a==='int'?'2':'10'])),
-    hpOver:'',natural:0,equip:0,maxdex:'',defMisc:0,defMiscLbl:'',defNote:'',initMisc:0,speed:'30 ft.',fs:'',reach:'',grapMisc:0,
+    hpOver:'',hpMisc:0,babMisc:0,sa:'',natural:0,equip:0,maxdex:'',defMisc:0,defMiscLbl:'',defNote:'',initMisc:0,speed:'30 ft.',fs:'',reach:'',grapMisc:0,
     attacks:[cr?{name:'bite',kind:'natural',dice:'1d6',n:1,ab:'',sm:'',am:0,dm:0,note:''}:{name:'unarmed',kind:'melee',dice:'1d3',n:1,ab:'',sm:'',am:0,dm:0,note:'nonlethal'}],
     sq:'',al:'',saveMisc:{fort:0,ref:0,will:0},ap:'',cpOver:'',cpMisc:0,repMisc:0,wealth:'',
     occupation:'',skills:[],feats:[],talents:'',techs:[],equipment:'',notes:''};
@@ -1258,7 +1265,8 @@ function npcCalc(n){
     if(k.ord){ Lo+=lv; name=name.replace(/ Hero$/,'')+' Ordinary'; } else Lh+=lv;
     segs.push({n:lv,d,sp}); R.cls.push(`${name} ${lv}`); });
   const L=Lh+Lo, HD=H+L; R.L=L; R.HD=HD; R.Lh=Lh; R.Lo=Lo; R.cs=cs;
-  const feats=n.feats.map(f=>f.toLowerCase()), has=f=>feats.includes(f.toLowerCase()), count=f=>feats.filter(x=>x===f.toLowerCase()).length;
+  const feats=n.feats.map(f=>f.toLowerCase().trim()), has=f=>feats.includes(f.toLowerCase()), count=f=>feats.filter(x=>x===f.toLowerCase()).length;
+  bab+=n0(n.babMisc);
   // hit points
   const con=R.ab.con.none?0:M('con'), tough=count('toughness');
   let hp=0; const hdTxt=[];
@@ -1272,15 +1280,15 @@ function npcCalc(n){
     hdTxt.push(`${s.n}d${s.d}${c?(c>0?'+':'')+c:''}`); });
   if(role==='minion') hp+=con;
   const tEach={minion:1,boss:5,solo:10}[role]||3; if(tough){ hp+=tough*tEach; hdTxt.push(String(tough*tEach)); }
-  R.hpCalc=Math.max(1,hp); R.hp=n.hpOver!==''&&n.hpOver!=null?n0(n.hpOver):R.hpCalc; R.hdTxt=hdTxt.join(' plus ')||'—';
+  R.hpCalc=Math.max(1,hp)+n0(n.hpMisc); R.hp=n.hpOver!==''&&n.hpOver!=null?n0(n.hpOver):R.hpCalc; R.hdTxt=hdTxt.join(' plus ')||'—';
   // defense
   const sz=SZ[n.size]||SZ.Medium; R.sz=sz;
   const dexDef=n.maxdex===''||n.maxdex==null?M('dex'):Math.min(M('dex'),n0(n.maxdex));
   const luck=ROLES[role][1];
-  const parts=[[dexDef,'dex'],[cdef,'class'],[sz[1],'size'],[n0(n.natural),'natural'],[n0(n.equip),'armor'],[luck,'luck'],[n0(n.defMisc),n.defMiscLbl||'misc']];
+  const parts=[[dexDef,'dex'],[cdef,'class'],[sz[1],'size'],[n0(n.natural)+count('improved natural armor'),'natural'],[n0(n.equip),'armor'],[luck,'luck'],[n0(n.defMisc),n.defMiscLbl||'misc']];
   R.def=10+parts.reduce((t,[v])=>t+v,0);
   R.defParts=parts.filter(([v,l])=>v||l==='dex').map(([v,l])=>`${signed(v)} ${l}`).join(', ');
-  R.touch=R.def-n0(n.natural)-n0(n.equip); R.flat=R.def-Math.max(0,dexDef);
+  R.touch=R.def-n0(n.natural)-count('improved natural armor')-n0(n.equip); R.flat=R.def-Math.max(0,dexDef);
   R.init=M('dex')+n0(n.initMisc)+(has('improved initiative')?4:0);
   R.bab=bab; R.grap=R.ab.str.none?null:bab+M('str')+sz[2]+n0(n.grapMisc);
   const sl=ROLES[role][2];
@@ -1288,9 +1296,11 @@ function npcCalc(n){
     will:will+M('wis')+sl+n0(n.saveMisc.will)+(has('iron will')?2:0)};
   // attacks
   const iter=b=>{ const a=[b]; for(let x=b-5;x>0&&a.length<4;x-=5) a.push(x); return a; };
+  const wf=feats.map(f=>(f.match(/^weapon focus \((.+)\)$/)||[])[1]).filter(Boolean);
   R.atk=n.attacks.map(a=>{ const kind=a.kind||'melee', ranged=kind==='ranged';
+    const anm=(a.name||'').toLowerCase().trim(), focus=anm&&wf.some(w=>anm.includes(w)||w.includes(anm.replace(/s$/,'')))?1:0;
     const abil=a.ab||(ranged||has('weapon finesse')&&kind!=='ranged'&&/finesse|light/i.test(a.note||'')?'dex':'str');
-    const bonus=bab+(R.ab[abil]?M(abil):0)+sz[1]+n0(a.am)-(kind==='secondary'?5:0);
+    const bonus=bab+(R.ab[abil]?M(abil):0)+sz[1]+n0(a.am)+focus-(kind==='secondary'?5:0);
     const smul=a.sm!==''&&a.sm!=null?+a.sm:(ranged?0:kind==='secondary'?.5:1);
     const sb=R.ab.str.none?0:Math.floor(M('str')*smul); const db=sb+n0(a.dm);
     const dice=(a.dice||'').trim();
@@ -1299,7 +1309,7 @@ function npcCalc(n){
     const inner=`${dmg}${a.note?' '+a.note:''}${nm?', '+(cnt>1&&(kind==='natural'||kind==='secondary')?cnt+' '+nm:nm):''}`;
     const word=ranged?'ranged':'melee';
     const natural=kind==='natural'||kind==='secondary';
-    return {kind,natural,bonus,single:`${signed(bonus)} ${word} (${dmg}${a.note?' '+a.note:''}${nm?', '+nm:''})`,
+    return {kind,natural,bonus,sb,single:`${signed(bonus)} ${word} (${dmg}${a.note?' '+a.note:''}${nm?', '+nm:''})`,
       full:`${natural?signed(bonus):iter(bonus).map(signed).join('/')} ${word} (${inner})`}; });
   const weap=R.atk.filter(a=>!a.natural), nat=R.atk.filter(a=>a.natural);
   R.atkLine=R.atk.map(a=>a.single).join(' or ');
@@ -1315,14 +1325,14 @@ function npcCalc(n){
     if(has('improved chakra pool')) R.notes.push('Improved Chakra Pool is not added automatically: type its bonus in “Bonus chakra”.');
   }
   R.cpCalc=cp+n0(n.cpMisc); R.cp=n.cpOver!==''&&n.cpOver!=null?n0(n.cpOver):R.cpCalc;
-  R.rep=rep+n0(n.repMisc); R.learn=HD;
+  R.rep=rep+n0(n.repMisc)+3*count('renown'); R.learn=HD;
   // skills
   const spPer=s=>Math.max(1,s+M('int'));
   let budget=0; segs.forEach((s,i)=>{ const per=s.racial?(R.ab.int.none?0:spPer(ct[3])):spPer(s.sp); budget+=i===0?per*(s.n+3):per*s.n; });
   R.spBudget=budget; R.spSpent=0; R.maxRanks=HD+3;
-  R.sk=n.skills.map(s=>{ const meta=BD.sk[s.n]||{ab:'None'}; const r=n0(s.r); const cross=L&&!H&&!cs.has(s.n);
+  R.sk=n.skills.map(s=>{ const meta=BD.sk[s.n]||{ab:'None'}; const r=n0(s.r); const cross=L&&!H&&!cs.has(s.n); const fb=2*[...new Set(feats)].filter(f=>(SKILL_FEATS[f]||[]).includes(s.n)).length;
     R.spSpent+=cross?r*2:r; const am=meta.ab==='None'?0:M(meta.ab.toLowerCase());
-    return {tot:r+am+n0(s.m),r,cross,over:r>(cross?R.maxRanks/2:R.maxRanks)}; });
+    return {tot:r+am+n0(s.m)+fb,r,cross,fb,over:r>(cross?R.maxRanks/2:R.maxRanks)}; });
   R.featBudget=HD?1+Math.floor(HD/3):0;
   // CR
   R.crCalc=H?'':Lh?String(Lh+Lo):Lo?(Lo>1?String(Lo-1):'1/2'):'';
@@ -1341,14 +1351,14 @@ function npcParts(n){ const R=npcCalc(n), A=R.ab;
   const fs=(n.fs||'').trim()||R.sz[3], reach=(n.reach||'').trim()||R.sz[4];
   const line=[...(R.cls.length?[R.cls.join('/')]:[]),`CR ${R.cr}`,npcType(n),`HD ${R.hdTxt}`,`hp ${R.hp}`,`Init ${signed(R.init)}`,`Spd ${n.speed||'30 ft.'}`,
     `Defense ${R.def}${n.defNote?', '+n.defNote:''} (${R.defParts}), Touch ${R.touch}, Flat-Footed ${R.flat}`,`BAB ${signed(R.bab)}`,`Grap ${R.grap==null?'—':signed(R.grap)}`,
-    ...(R.atkLine?[`Atk ${R.atkLine}`,`Full Atk ${R.fullLine}`]:[]),`FS ${fs}`,`Reach ${reach}`,
+    ...(R.atkLine?[`Atk ${R.atkLine}`,`Full Atk ${R.fullLine}`]:[]),`FS ${fs}`,`Reach ${reach}`,...(n.sa?[`SA ${n.sa}`]:[]),
     ...([n.sq,n.role==='minion'?'half damage (minion)':''].filter(Boolean).length?[`SQ ${[n.sq,n.role==='minion'?'half damage (minion)':''].filter(Boolean).join(', ')}`]:[]),
     `AL ${n.al||'none'}`,`SV Fort ${signed(R.saves.fort)}, Ref ${signed(R.saves.ref)}, Will ${signed(R.saves.will)}`,`AP ${R.ap}`,`CP ${R.cp}`,`Rep ${signed(R.rep)}`,
     ...(n.wealth!==''&&n.wealth!=null?[`Wealth ${signed(n0(n.wealth))}`]:[]),...(R.L||n.techs.length?[`Learn ${signed(R.learn)}`]:[]),
     ABL.map(a=>`${AB3[a]} ${A[a].none?'—':A[a].s}`).join(', ')];
   const extra=[];
   if(n.occupation) extra.push(['Occupation',n.occupation]);
-  const sk=n.skills.map((s,i)=>s.n?`${s.n}${s.sub?` (${s.sub})`:''} ${signed(R.sk[i].tot)} (${R.sk[i].r})`:'').filter(Boolean);
+  const sk=n.skills.map((s,i)=>s.n?`${s.n}${s.sub?` (${s.sub})`:''} ${signed(R.sk[i].tot)}${s.x?` (${s.x})`:''}${s.r===''&&n.imported?'':` (${R.sk[i].r})`}`:'').filter(Boolean);
   if(sk.length) extra.push(['Skills',sk.join(', ')]);
   if(n.feats.length) extra.push(['Feats',n.feats.join(', ')]);
   if(n.talents) extra.push(['Talents',n.talents]);
@@ -1359,7 +1369,7 @@ function npcParts(n){ const R=npcCalc(n), A=R.ab;
 function npcText(n,md){ const {line,extra}=npcParts(n); const b=s=>md?`**${s}**`:s;
   return [b(n.name||'Unnamed NPC'),...(n.desc?[md?`*${n.desc}*`:n.desc]:[]),line.join('; ')+'.',...extra.map(([k,v])=>`${b(k+':')} ${v}${/[.!?]$/.test(v)?'':'.'}`),...(n.notes?['',n.notes]:[])].join('\n'); }
 function npcCard(n){ const {R,line,extra}=npcParts(n);
-  const ln=line.map(s=>{ const m=s.match(/^(CR|HD|hp|Init|Spd|Defense|BAB|Grap|Atk|Full Atk|FS|Reach|SQ|AL|SV|AP|CP|Rep|Wealth|Learn) (.*)$/s);
+  const ln=line.map(s=>{ const m=s.match(/^(CR|HD|hp|Init|Spd|Defense|BAB|Grap|Atk|Full Atk|FS|Reach|SA|SQ|AL|SV|AP|CP|Rep|Wealth|Learn) (.*)$/s);
     return m?`<b>${m[1]}</b> ${esc(m[2])}`:esc(s); });
   const head=R.cls.length?ln.shift():'', cr=ln.shift(), type=ln.shift();
   return `<div class="npccard"><div class="nchead"><span class="ncname">${esc(n.name||'Unnamed NPC')}</span><span class="nccr">${cr}</span></div>
@@ -1373,12 +1383,15 @@ function showNpcs(msg){
   $('#view').innerHTML=`<div class="crumb"><a href="#friends-and-foes">Friends and Foes</a> · NPC Builder</div><h2>NPC Builder</h2>
   ${msg?`<p class="cmsg">${esc(msg)}</p>`:''}
   <p>Make statblocks for NPCs and creatures. Pick classes or a creature type, set ability scores, and the builder works out hit points, Defense, saves, attacks, chakra and skill totals using the rules in <a class="x" href="#friends-and-foes">Friends and Foes</a> and <a class="x" href="#creature-types-and-subtypes">Creature Types</a>. Any number can be overridden. Copy the finished block as text or print it as a card. NPCs are saved in this browser.</p>
-  <div class="cbtns"><button class="cbtn pri" data-newnpc="npc">+ New NPC (classes)</button><button class="cbtn pri" data-newnpc="creature">+ New creature</button>${list.length?'<button class="cbtn" id="npPrintAll">Print all as cards</button>':''}</div>
+  <div class="cbtns"><button class="cbtn pri" id="npImport">Start from the book or a statblock…</button><button class="cbtn" data-newnpc="npc">+ Blank NPC (classes)</button><button class="cbtn" data-newnpc="creature">+ Blank creature</button>${list.length?'<button class="cbtn" id="npPrintAll">Print all as cards</button>':''}</div>
   ${list.length?`<ul class="clist">${list.map(x=>{ let R; try{ R=npcCalc(normNpc(x)); }catch(e){ R={cr:'?',cls:[]}; }
     return `<li><a class="x" href="#npc/${esc(x.id)}"><b>${esc(x.name||'Unnamed NPC')}</b></a><span>CR ${esc(R.cr)} · ${esc(R.cls.length?R.cls.join('/'):npcType(normNpc(x)))}</span>
       <button class="cmini" data-dupnpc="${esc(x.id)}">Duplicate</button><button class="cmini" data-delnpc="${esc(x.id)}">Delete</button></li>`; }).join('')}</ul>`:'<p class="muted">No NPCs yet.</p>'}
   <div id="npAll" class="npprint"></div>`;
+  $('#view .cbtns').insertAdjacentHTML('afterend','<div id="impBox"></div>');
   $('#view').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+    if(b.id==='npImport'){ showImport(); return; }
+    if(b.closest('#impBox')) return;
     if(d.newnpc){ const n=blankNpc(d.newnpc); saveNpc(n); location.hash='npc/'+n.id; }
     else if(d.dupnpc){ const n=normNpc(JSON.parse(JSON.stringify(myNpcs()[d.dupnpc]))); n.id=blankNpc().id; n.name=(n.name||'NPC')+' (copy)'; saveNpc(n); showNpcs(); }
     else if(d.delnpc){ const x=myNpcs()[d.delnpc]; if(!confirmDel(b,x)) return; const m2=myNpcs(); delete m2[d.delnpc]; LS.set(NPK,m2); showNpcs('Deleted '+(x.name||'the NPC')+'.'); }
@@ -1411,7 +1424,7 @@ function npcFormHTML(){
       <label>Attack misc${ni(`attacks.${i}.am`,a.am,{num:1})}</label><label>Damage misc${ni(`attacks.${i}.dm`,a.dm,{num:1})}</label>
       <label>Note${ni(`attacks.${i}.note`,a.note,{ph:'lethal, fire…'})}</label><button class="cmini" data-rmatk="${i}">×</button></div>`).join('');
   const skillRows=n.skills.map((s,i)=>{ const meta=BD.sk[s.n]; const r=R.sk[i];
-    return `<tr${r.over?' class="over"':''}><td class="sn">${meta?`<a class="x" href="${meta.h}">${esc(s.n)}</a>`:esc(s.n)}${meta&&meta.sub?` (${ni(`skills.${i}.sub`,s.sub,{ph:'specialty'})})`:''}${r.cross?' <span class="muted small">cross-class</span>':''}</td>
+    return `<tr${r.over?' class="over"':''}><td class="sn">${meta?`<a class="x" href="${meta.h}">${esc(s.n)}</a>`:esc(s.n)}${meta&&meta.sub?` (${ni(`skills.${i}.sub`,s.sub,{ph:'specialty'})})`:''}${r.cross?' <span class="muted small">cross-class</span>':''}${r.fb?` <span class="muted small">+${r.fb} feat</span>`:''}${s.x?` <span class="muted small">(${esc(s.x)})</span>`:''}</td>
       <td class="ab">${meta?meta.ab:''}</td><td><output class="big" data-o="sk.${i}">${signed(r.tot)}</output></td><td>${ni(`skills.${i}.r`,s.r,{num:1})}</td><td>${ni(`skills.${i}.m`,s.m,{num:1})}</td><td><button class="cmini" data-rmsk="${i}">×</button></td></tr>`; }).join('');
   const featList=n.feats.map((f,i)=>{ const m=BD.ft[f.toLowerCase()]; return `<li>${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)} <button class="cmini" data-rmfeat="${i}">×</button></li>`; }).join('');
   const techList=n.techs.map((id,i)=>{ const t=techOf(id); return `<li>${t?`<a class="x" href="#${t.id}">${esc(t.romaji)}</a> <span class="muted small">${esc(t.category||'')} ${esc(t.rank||'')}</span>`:esc(id)} <button class="cmini" data-rmtech="${i}">×</button></li>`; }).join('');
@@ -1437,7 +1450,7 @@ function npcFormHTML(){
     ${ABL.map(a=>`<tr><th>${AB3[a].toUpperCase()}<small>${ABFULL[a]}</small></th><td>${ni('abil.'+a,n.abil[a],{num:1})}</td><td><output class="big" data-o="m.${a}">${R.ab[a].none?'—':signed(R.ab[a].m)}</output></td></tr>`).join('')}</table>
     <p class="muted small">Type “—” for a creature with no score (constructs and undead have no Con; mindless creatures no Int).</p></section>
   <section class="sbox"><h4>Hit points, chakra and more</h4><div class="g3">
-    <label>Hit points<output class="big" data-o="hp">${R.hpCalc}</output></label><label>Override${ni('hpOver',n.hpOver,{num:1,ph:'auto'})}</label><span></span>
+    <label>Hit points<output class="big" data-o="hp">${R.hpCalc}</output></label><label>Bonus hit points${ni('hpMisc',n.hpMisc,{num:1})}</label><label>Override${ni('hpOver',n.hpOver,{num:1,ph:'auto'})}</label>
     <label>Chakra pool<output class="big" data-o="cp">${R.cpCalc}</output></label><label>Bonus chakra${ni('cpMisc',n.cpMisc,{num:1})}</label><label>Override${ni('cpOver',n.cpOver,{num:1,ph:'auto'})}</label>
     <label>Action points<output class="big" data-o="ap">${R.apCalc}</output></label><label>Override${ni('ap',n.ap,{num:1,ph:'auto'})}</label><span></span>
     <label>Reputation<output class="big" data-o="rep">${signed(R.rep)}</output></label><label>Reputation misc${ni('repMisc',n.repMisc,{num:1})}</label><label>Wealth bonus${ni('wealth',n.wealth,{num:1,ph:'none'})}</label></div>
@@ -1450,8 +1463,8 @@ function npcFormHTML(){
     <div class="g4"><label>Natural armor${ni('natural',n.natural,{num:1})}</label><label>Armor (equipment)${ni('equip',n.equip,{num:1})}</label><label>Armor max Dex${ni('maxdex',n.maxdex,{num:1,ph:'none'})}</label><label>Other Defense bonus${ni('defMisc',n.defMisc,{num:1})}</label>
       <label>Other bonus is…${ni('defMiscLbl',n.defMiscLbl,{ph:'dodge, deflection'})}</label><label class="w2">Extra Defense note${ni('defNote',n.defNote,{ph:'e.g. 22 melee'})}</label><label>Initiative misc${ni('initMisc',n.initMisc,{num:1})}</label>
       <label class="w2">Speed${ni('speed',n.speed,{ph:'30 ft., fly 60 ft. (good)'})}</label><label>Space${ni('fs',n.fs,{ph:R.sz[3]})}</label><label>Reach${ni('reach',n.reach,{ph:R.sz[4]})}</label>
-      <label>Grapple misc${ni('grapMisc',n.grapMisc,{num:1})}</label><label>Fort misc${ni('saveMisc.fort',n.saveMisc.fort,{num:1})}</label><label>Ref misc${ni('saveMisc.ref',n.saveMisc.ref,{num:1})}</label><label>Will misc${ni('saveMisc.will',n.saveMisc.will,{num:1})}</label></div>
-    <p class="muted small">Defense = 10 + Dex + class bonus + size + natural + armor + other${n.role!=='normal'?' + the role\'s luck bonus':''}. Grapple = base attack + Str + size + misc. Improved Initiative, Great Fortitude, Lightning Reflexes and Iron Will are added automatically when you list the feat.</p></section>
+      <label>Base attack misc${ni('babMisc',n.babMisc,{num:1})}</label><label>Grapple misc${ni('grapMisc',n.grapMisc,{num:1})}</label><label>Fort misc${ni('saveMisc.fort',n.saveMisc.fort,{num:1})}</label><label>Ref misc${ni('saveMisc.ref',n.saveMisc.ref,{num:1})}</label><label>Will misc${ni('saveMisc.will',n.saveMisc.will,{num:1})}</label></div>
+    <p class="muted small">Defense = 10 + Dex + class bonus + size + natural + armor + other${n.role!=='normal'?' + the role\'s luck bonus':''}. Grapple = base attack + Str + size + misc. Feats that change numbers are applied automatically: Toughness, Improved Initiative, Great Fortitude, Lightning Reflexes, Iron Will, Weapon Focus (weapon), Improved Natural Armor, Renown and the +2 skill feats such as Alertness and Stealthy.</p></section>
   <section class="sbox"><h4>Attacks</h4>${atkRows}<button class="cmini" id="addAtk">+ Add an attack</button>
     <p class="muted small">Attack = base attack + Str (Dex for ranged) + size + misc. Weapons get extra attacks at –5 in the full attack; natural attacks don't. Secondary natural attacks are at –5 and add half Str to damage. Put Weapon Focus, magic bonuses and the like in the misc boxes.</p></section>
   <section class="sbox"><h4>Skills <span class="muted small" data-o="sphint">${R.spSpent} of ${R.spBudget} skill points · max ${R.maxRanks} ranks</span></h4>
@@ -1465,7 +1478,7 @@ function npcFormHTML(){
     <p class="muted small">Grouped by type in the statblock, with the matching skill's total if the NPC has it.</p></section>
   </div>
   <section class="sbox"><h4>Everything else</h4><div class="g2">
-    <label>Special qualities (SQ)${ni('sq',n.sq,{area:1,rows:2,ph:'darkvision 60 ft., scent, sneak attack +2d6'})}</label><label>Allegiances (AL)${ni('al',n.al,{area:1,rows:2,ph:'Konoha, self'})}</label>
+    <label>Special attacks (SA)${ni('sa',n.sa,{area:1,rows:2,ph:'improved grab, pounce, rake (1d8+3)'})}</label><label>Special qualities (SQ)${ni('sq',n.sq,{area:1,rows:2,ph:'darkvision 60 ft., scent, DR 5/chakra'})}</label><label>Allegiances (AL)${ni('al',n.al,{area:1,rows:2,ph:'Konoha, self'})}</label>
     <label>Occupation${ni('occupation',n.occupation,{list:'dlOcc'})}</label><label>Talents and class abilities${ni('talents',n.talents,{area:1,rows:2})}</label>
     <label>Equipment${ni('equipment',n.equipment,{area:1,rows:2})}</label><label>Notes and tactics${ni('notes',n.notes,{area:1,rows:2})}</label></div></section>`;
 }
@@ -1489,6 +1502,7 @@ function openNpc(n){
   $('#view').classList.add('wide','xwide');
   $('#view').innerHTML=`<div class="crumb"><a href="#npcs">NPC Builder</a> · ${esc(NP.n.name||'Unnamed NPC')}</div>
     <div class="stools"><button class="cbtn pri" id="npCopy">Copy statblock</button><button class="cbtn" id="npCopyMd">Copy for Discord</button><button class="cbtn" id="npPrint">Print card</button><span class="muted small" id="npStat">Saved in this browser</span></div>
+    ${NP.n.imported?`<p class="cmsg">Imported${NP.n.from?` from <a class="x" href="#${esc(NP.n.from.pid)}">${esc(NP.n.from.src)}</a>`:''}. The numbers match the printed statblock: wherever the builder's maths differs from the book, the difference sits in a misc or bonus box. Feats you add now change the numbers on top of that. Anything the builder couldn't place is under <i>Notes and tactics</i>.</p>`:''}
     <div class="npwrap"><form class="sheet npced" autocomplete="off" onsubmit="return false"></form><aside class="npside"><h4>Statblock</h4><div id="npPrev" class="npprint"></div></aside></div>`;
   NP.el=$('#view .npced'); npcDraw();
   const copy=async(md,b)=>{ const t=npcText(NP.n,md); const ok=await copyText(t); b.textContent=ok?'Copied ✓':'Copy failed: select the text in the card'; setTimeout(()=>b.textContent=md?'Copy for Discord':'Copy statblock',1800); };
@@ -1522,6 +1536,237 @@ async function routeNpcs(h){
   $('#view').innerHTML='<p class="muted">Loading…</p>'; await bdLoad();
   if(h==='npcs') return showNpcs();
   const n=myNpcs()[h.slice(4)]; return n?openNpc(n):showNpcs('That NPC is not saved in this browser.');
+}
+
+// ---- importing statblocks: presets from the book (presets.json) and pasted text
+let PRESETS=null;
+const presetsLoad=()=>PRESETS?Promise.resolve(PRESETS):fetch('presets.json').then(r=>r.json()).then(d=>PRESETS=d);
+const sNum=s=>{ const m=String(s||'').replace(/[–−]/g,'-').match(/[+-]?\d+/); return m?parseInt(m[0],10):null; };
+function splitTop(s,sep){ // split on a separator regex, ignoring separators inside brackets
+  const out=[]; let depth=0, cur='';
+  for(let i=0;i<s.length;i++){ const c=s[i];
+    if(c==='('||c==='[') depth++; else if((c===')'||c===']')&&depth) depth--;
+    if(!depth){ const m=s.slice(i).match(sep); if(m&&m.index===0){ out.push(cur); cur=''; i+=m[0].length-1; continue; } }
+    cur+=c; }
+  out.push(cur); return out.map(x=>x.trim()).filter(Boolean); }
+const NATURAL=/\b(bite|bites|claw|claws|slam|slams|gore|tail|tails|tentacle|tentacles|sting|stings|hoof|hooves|wing|wings|talon|talons|tongue|horn|horns|rake|pincer|pincers|spine|spines|tail slap|swarm|touch)\b/i;
+function classFromName(nm){
+  nm=nm.trim(); const low=nm.toLowerCase(), ord=/ordinary/.test(low), base=low.replace(/\s*(ordinary|hero)\s*$/,'').trim();
+  const cl=BD.classes.find(c=>c.n.toLowerCase()===low)||BD.classes.find(c=>c.n.toLowerCase()===base+' hero')||BD.classes.find(c=>c.n.toLowerCase()===base);
+  return {cl,ord,name:nm};
+}
+function parseClasses(s){ // "Fast Hero 4/Dedicated Hero 1/Byakugan 1", "Dedicated Ordinary/Tough Ordinary 3/3"
+  s=s.replace(/\(ECL[^)]*\)/gi,'').replace(/\(\d+ power units?\)/gi,'').trim(); if(!s) return [];
+  let pairs=[]; const m=s.match(/^([^\d]+?)\s+([\d/]+)$/);
+  if(m&&m[1].includes('/')&&m[2].includes('/')){ const ns=m[1].split('/'), ls=m[2].split('/'); if(ns.length===ls.length) pairs=ns.map((x,i)=>[x,+ls[i]]); }
+  if(!pairs.length) for(const part of s.split('/')){ const q=part.trim().match(/^(.*?)\s+(\d+)$/); if(!q) return null; pairs.push([q[1],+q[2]]); }
+  return pairs.map(([nm,lv])=>{ const {cl,ord,name}=classFromName(nm); return cl&&cl.t?{c:cl.id,lv,ord}:{c:'',name,lv,ord}; });
+}
+function parseSizeType(s,n){
+  s=s.replace(/^(\w+)-siz(e|ed)\b/i,'$1');
+  const w=s.match(/^(\w+)\s*(.*)$/); if(!w) return;
+  const size=SIZES.find(x=>x[0].toLowerCase()===w[1].toLowerCase()); if(size){ n.size=size[0]; s=w[2]; }
+  const sub=(s.match(/\(([^)]*)\)/)||[])[1]||''; const rest=s.replace(/\([^)]*\)/,'').trim();
+  const t=Object.keys(CTYPES).sort((a,b)=>b.length-a.length).find(k=>rest.toLowerCase().includes(k.toLowerCase()));
+  if(t){ n.ctype=t; n.subtype=sub; }
+  else if(/human/i.test(rest)){ n.ctype='Humanoid'; n.subtype=sub||'Human'; }
+  else { n.ctype='Humanoid'; n.subtype=[rest,sub].filter(Boolean).join(', '); }
+}
+function parseDamage(s){ // "1d8+3 lethal" -> {dice:'1d8',mod:3,note:'lethal'}
+  s=s.trim(); if(!s||/weapon/i.test(s)) return {dice:'',mod:0,note:''};
+  const m=s.replace(/[–−]/g,'-').match(/^(\d+d\d+|\d+)\s*([+-]\s*\d+)?\s*(.*)$/);
+  if(!m) return {dice:'',mod:0,note:s};
+  return {dice:m[1],mod:m[2]?parseInt(m[2].replace(/\s/g,''),10):0,note:m[3].replace(/^,\s*/,'').trim()};
+}
+function parseAttacks(s){ // full or single attack line -> [{name,kind,dice,n,book:{bonus,mod}}]
+  const out=[]; let tail='';
+  s=s.replace(/\.$/,''); const sc=splitTop(s,/^;\s*/); s=sc[0]||''; tail=sc.slice(1).join('; ');
+  const groups=splitTop(s,/^\s+or\s+/);
+  if(groups.length>1&&groups.some(g=>splitTop(g,/^(\s+and\s+|,\s+)/).length>1)){ s=groups[0]; tail=['or '+groups.slice(1).join(' or '),tail].filter(Boolean).join('; '); }
+  for(const piece of splitTop(s,/^(\s+or\s+|\s+and\s+|,\s+(?=[+–-]?\d|\w))/)){
+    let m=piece.match(/^([+–-]\d+)(?:\/[+–-]\d+)*\s*(melee or ranged|melee and ranged|melee|ranged)?\s*(?:touch\s*)?\((.*)\)\s*$/i), a=null;
+    if(m){ const inner=m[3], k=inner.lastIndexOf(','); let dmg=inner, name='';
+      if(k>0){ dmg=inner.slice(0,k); name=inner.slice(k+1).trim(); }
+      const d=parseDamage(dmg); let cnt=1; const c=name.match(/^(\d+)\s+(.*)$/); if(c){ cnt=+c[1]; name=c[2]; }
+      a={name,ranged:/ranged/i.test(m[2]||'')&&!/melee/i.test(m[2]||''),dice:d.dice,note:d.note,n:cnt,bonus:sNum(m[1]),mod:d.mod};
+    } else if((m=piece.match(/^(?:(\d+)\s+)?(.+?)\s+([+–-]\d+)(?:\/[+–-]\d+)*\s*(melee|ranged)?\s*(?:touch\s*)?\((.*)\)\s*$/i))){
+      const d=parseDamage(m[5]); a={name:m[2],ranged:/ranged/i.test(m[4]||''),dice:d.dice,note:d.note,n:m[1]?+m[1]:1,bonus:sNum(m[3]),mod:d.mod};
+    }
+    else if((m=piece.match(/^(?:(\d+)\s+)?([a-z][\w' -]*?)\s*\((\d+d\d+[^)]*)\)\s*$/i))){ const d=parseDamage(m[3]); a={name:m[2],ranged:false,dice:d.dice,note:d.note,n:m[1]?+m[1]:1,bonus:null,mod:d.mod,auto:true}; }
+    if(a) out.push(a); else if(piece.trim()) out.push({raw:piece.trim()});
+  }
+  if(tail) out.push({raw:tail.replace(/^see /,'See ')});
+  const nat=out.filter(a=>!a.raw&&!a.ranged&&NATURAL.test(a.name)), top=Math.max(...nat.filter(a=>a.bonus!=null).map(a=>a.bonus));
+  return out.map(a=>a.raw?a:{...a,kind:a.ranged?'ranged':NATURAL.test(a.name)?(nat.length>1&&a.bonus!=null&&a.bonus<top?'secondary':'natural'):'melee'});
+}
+function parseSkills(s){ return splitTop(s.replace(/\.$/,''),/^,\s*/).map(x=>{
+  const m=x.match(/^(.+?)\s+([+–-]\d+)\s*(?:\((\d+)\))?\s*(.*)$/); if(!m) return null;
+  let nm=m[1].trim(), sub='', ex=m[4]; const p=nm.match(/^(.*?)\s*\((.*)\)$/); if(p){ nm=p[1]; if(/^[+–-]\d/.test(p[2])) ex=[p[2],ex].filter(Boolean).join(' '); else sub=p[2]; }
+  const meta=BD.skills.find(k=>k.n.toLowerCase()===nm.toLowerCase())||(/^read/i.test(nm)?BD.sk['Read/Write Language']:/^speak/i.test(nm)?BD.sk['Speak Language']:null);
+  return {n:meta?meta.n:nm,sub,r:m[3]!=null?+m[3]:'',book:sNum(m[2]),extra:ex}; }).filter(Boolean); }
+function parseFeats(s){ return splitTop(s.replace(/\.$/,''),/^,\s*/).map(f=>f.replace(/\s+B$/,'').replace(/\s*\((?:f|b)\)$/i,'').trim()).filter(Boolean)
+  .map(f=>{ const m=BD.ft[f.toLowerCase()]; return m?m.n:f; }); }
+function parseTechs(s,notes){ const ids=[], miss=[];
+  for(const grp of s.split(';')){ const m=grp.match(/^[^-–(]*(?:\([^)]*\))?\s*[-–]\s*(.*)$/)||grp.match(/^\s*(.*)$/);
+    for(let nm of splitTop(m[1].replace(/\.$/,''),/^,\s*/)){ nm=nm.replace(/\s*\([^)]*\)\s*$/,'').trim(); if(!nm||/^none$/i.test(nm)) continue;
+      const t=techByName(nm); if(t){ if(!ids.includes(t.id)) ids.push(t.id); } else miss.push(nm); } }
+  if(miss.length) notes.push('Techniques not found in the wiki: '+miss.join(', ')+'.');
+  return ids; }
+
+function parseStatblock(text){
+  const lines=text.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean);
+  if(!lines.length) throw new Error('empty');
+  const n=blankNpc('npc'); n.classes=[]; n.attacks=[]; n.speed=''; n.abil=Object.fromEntries(ABL.map(a=>[a,'10']));
+  const notes=[], talents=[], book={}; let atkTxt='', fullTxt='', hdTxt='';
+  const setAbil=s=>{ for(const m of s.matchAll(/\b(Str|Dex|Con|Int|Wis|Cha)\s+(—|-|–|\d+)/g)) n.abil[m[1].toLowerCase()]=/\d/.test(m[2])?m[2]:'—'; };
+  const field=(k,v)=>{ // one "key value" entry, shared by both formats
+    switch(k){
+      case 'hd': hdTxt=v; break;
+      case 'hp': book.hp=sNum(v); { const h=v.match(/\(([^)]*d[^)]*)\)/); if(h&&!hdTxt) hdTxt=h[1]; } break;
+      case 'chakra': case 'cp': book.cp=sNum(v); break;
+      case 'init': book.init=sNum(v); break;
+      case 'rep': book.rep=sNum(v); break;
+      case 'spd': n.speed=v.replace(/^Spd\s+/i,'').replace(/\.$/,''); break;
+      case 'def': { book.def=sNum(v); const par=(v.match(/\(([^()]*)\)\s*$/)||[])[1]||'';
+        const head=v.replace(/\([^()]*\)\s*$/,''); const extra=head.split(',').slice(1).map(x=>x.trim()).filter(x=>x&&!/^(touch|flat-footed)/i.test(x));
+        if(extra.length) n.defNote=extra.join(', ');
+        const other=[]; for(const p of par.split(',')){ const v2=sNum(p), lab=p.replace(/^[^a-z]*/i,'').trim().toLowerCase(); if(v2==null) continue;
+          if(/natural/.test(lab)) n.natural=v2; else if(/armor|equipment|shield/.test(lab)) n.equip=(n.equip||0)+v2; else if(!/^(dex|size|class)/.test(lab)) other.push(lab); }
+        if(other.length) n.defMiscLbl=other.join(', '); } break;
+      case 'bab': book.bab=sNum(v); break;
+      case 'grap': book.grap=sNum(v); break;
+      case 'atk': atkTxt=v; break;
+      case 'full': fullTxt=v; break;
+      case 'fs': n.fs=v.replace(/\.$/,''); break;
+      case 'reach': n.reach=v.replace(/\.$/,''); break;
+      case 'sq': n.sq=[n.sq,v.replace(/\.$/,'')].filter(Boolean).join(', '); break;
+      case 'sa': n.sa=[n.sa,v.replace(/\.$/,'')].filter(Boolean).join(', '); break;
+      case 'al': n.al=v; break;
+      case 'ap': book.ap=sNum(v); break;
+      case 'wealth': n.wealth=String(sNum(v)??''); break;
+      case 'fort': book.fort=sNum(v); break; case 'ref': book.ref=sNum(v); break; case 'will': book.will=sNum(v); break;
+    } };
+  const B=lines[0].match(/^(.+?)\s*\(CR\s*([\d/½]+)\)\s*$/);
+  if(B){ // Creatures Compendium format, one entry per line (the PDF sometimes runs two entries onto one line: split them again)
+    n.name=B[1]; n.cr=B[2];
+    const KEYS=/\s+(?=(?:hp \d|chakra \d|Init [+–-]?\d|Def \d|DR \d|Immune |Resist [a-z]|CrR \d|Weaknesses |Fort [+–-]?\d|Base Atk|(?<!Base |Full )Atk |Full Atk|Space \d|Special Attacks|Special Qualities|Str (?:\d+|—|-), Dex|Skills [A-Z]|Feats [A-Z]|Habits |Advancement |Level Adjustment|Possessions ))/;
+    const blines=lines.slice(1).flatMap(l=>l.split(KEYS)).map(l=>l.trim().replace(/;$/,'')).filter(Boolean);
+    for(const ln of blines){
+      const kv=ln.match(/^(Base Atk|Special Attacks|Special Qualities|Level Adjustment|Spell-like Abilities|hp|chakra|CrR|DR|[A-Z][a-z]+)\b\s*(.*)$/);
+      const key=kv?kv[1]:'', rest=kv?kv[2]:ln;
+      if(!kv){ notes.push(ln); continue; }
+      if(/^(Fine|Diminutive|Tiny|Small|Medium|Large|Huge|Gargantuan|Colossal)$/.test(key)){ const [st,al]=ln.split(/;\s*AL\s+/); parseSizeType(st,n); if(al) n.al=al; continue; }
+      if(key==='Fort'){ for(const m of ln.matchAll(/(Fort|Ref|Will)\s*([+–-]?\d+)/g)) field(m[1].toLowerCase(),m[2]); const sv=ln.split(';').slice(1).join(';').trim(); if(sv) notes.push('Saves: '+sv); continue; }
+      if(key==='Full'){ field('full',rest.replace(/^Atk\s*/,'')); continue; }
+      if(['hp','chakra','Init','Def','DR','Base Atk','Space','Resist','CrR','Immune','Weaknesses'].includes(key)){
+        for(const part of splitTop(ln,/^;\s*/)){ const q=part.match(/^(hp|chakra|Init|Rep|Spd|Def|DR|Resist|CrR|Immune|Weaknesses|Fort|Ref|Will|Base Atk|Grp|Space|Reach)\s+(.*)$/i); if(!q){ notes.push(part); continue; }
+          const k=q[1].toLowerCase();
+          if(['dr','resist','crr','immune','weaknesses'].includes(k)) field('sq',`${q[1]} ${q[2]}`);
+          else if(k==='base atk') field('bab',q[2]); else if(k==='grp') field('grap',q[2]); else if(k==='space') field('fs',q[2]);
+          else field(k==='def'?'def':k,q[2]); }
+        continue; }
+      if(key==='Atk'){ field('atk',rest); continue; }
+      if(key==='Special Attacks'){ field('sa',rest); continue; }
+      if(key==='Special Qualities'){ field('sq',rest); continue; }
+      if(key==='Skills'){ n._skills=parseSkills(rest); continue; }
+      if(key==='Feats'){ n.feats=parseFeats(rest); continue; }
+      if(key==='Str'){ setAbil(ln); continue; }
+      if(key==='Possessions'||key==='Equipment'){ n.equipment=rest; continue; }
+      notes.push(ln);
+    }
+  } else { // core format: "[Name: ][classes; ]CR n; type; HD …" then labelled paragraphs
+    let i=lines.findIndex(l=>/\bCR\s*[\d/½]+\s*;/.test(l)); if(i<0) throw new Error('no CR');
+    const main=lines[i]; if(i>0) n.name=lines[i-1];
+    const cut=main.search(/\bCR\s*[\d/½]+\s*;/); let pre=main.slice(0,cut).trim(); const after=main.slice(cut);
+    const colon=pre.match(/^(.*?):\s*(.*)$/);
+    if(colon){ n.name=colon[1].trim(); pre=colon[2]; }
+    pre=pre.replace(/;\s*$/,'').trim();
+    let cls=pre?parseClasses(pre):[];
+    const nameCls=(n.name.match(/\(([^()]*\d[^()]*)\)\s*$/)||[])[1];
+    if(!cls.length&&nameCls){ const c=parseClasses(nameCls); if(c&&c.length){ cls=c; n.name=n.name.replace(/\s*\([^()]*\)\s*$/,''); } }
+    if(cls===null){ notes.push('Classes as printed: '+pre); cls=[]; }
+    n.classes=cls;
+    const fields=splitTop(after,/^;\s*/); let typed=false;
+    for(const f of fields){
+      const q=f.match(/^(CR|HD|hp|Mas|Init|Spd|Defense|BAB|Grap|Atk|Full Atk|FS|Reach|SQ|SA|AL|SV|AP|CP|Rep|Wealth|Learn:?|Str)\b\s*(.*)$/);
+      if(!q){ if(!typed){ parseSizeType(f,n); typed=true; } else notes.push(f); continue; }
+      const k=q[1], v=q[2];
+      if(k==='CR') n.cr=v.trim();
+      else if(k==='SV'){ for(const m of v.matchAll(/(Fort|Ref|Will)\s*([+–-]?\d+)/g)) field(m[1].toLowerCase(),m[2]); }
+      else if(k==='Str') setAbil(f);
+      else if(k==='Defense') field('def',v);
+      else if(k==='Full Atk') field('full',v);
+      else if(!['Mas','Learn','Learn:'].includes(k)) field(k.toLowerCase(),v);
+    }
+    for(const ln of lines.slice(i+1)){
+      const m=ln.match(/^([^:]{2,60}):\s*(.*)$/); if(!m){ notes.push(ln); continue; }
+      const k=m[1].trim(), v=m[2].trim();
+      if(/^Skills$/i.test(k)) n._skills=parseSkills(v);
+      else if(/^Feats$/i.test(k)) n.feats=parseFeats(v);
+      else if(/^Occupation$/i.test(k)) n.occupation=v;
+      else if(/^Talents?\b/i.test(k)) talents.push(`${k.replace(/^Talents?\s*/i,'').replace(/^\((.*)\)$/,'$1')||'Talents'}: ${v}`);
+      else if(/^Techniques Known/i.test(k)) n.techs=parseTechs(v,notes);
+      else if(/^(Equipment|Possessions)$/i.test(k)) n.equipment=v;
+      else if(/^Special Attacks?$/i.test(k)) field('sa',v);
+      else notes.push(ln);
+    }
+  }
+  if(!n.name) n.name='Imported NPC';
+  if(!n.speed) n.speed='30 ft.';
+  n.talents=talents.join('\n');
+  // hit dice: class levels first, the rest are racial dice
+  const dice=[...hdTxt.matchAll(/(\d+|½)d(\d+)/g)].reduce((t,m)=>t+(m[1]==='½'?0:+m[1]),0);
+  const L=n.classes.reduce((t,c)=>t+n0(c.lv),0); n.hd=Math.max(0,dice-L);
+  if(!n.classes.length&&!n.hd&&dice===0&&/½d/.test(hdTxt)) n.hd=0;
+  // attacks
+  const atks=parseAttacks(fullTxt||atkTxt);
+  n.attacks=atks.filter(a=>!a.raw).map(a=>({name:a.name,kind:a.kind,dice:a.dice,n:a.n,ab:'',sm:'',am:0,dm:0,note:[a.auto?'automatic hit':'',a.note].filter(Boolean).join(', '),_b:a.bonus,_m:a.mod}));
+  const raw=atks.filter(a=>a.raw).map(a=>a.raw); if(raw.length) notes.push('Attacks as printed: '+raw.join('; '));
+  n.skills=(n._skills||[]).map(s=>({n:s.n,sub:s.sub,r:s.r,m:'',_b:s.book,_x:s.extra})); delete n._skills;
+  // keep the book's numbers: put the difference from the builder's maths into the misc boxes
+  let R=npcCalc(n);
+  if(book.bab!=null) n.babMisc=book.bab-R.bab;
+  if(book.hp!=null) n.hpMisc=book.hp-R.hpCalc;
+  R=npcCalc(n);
+  if(book.def!=null) n.defMisc=book.def-R.def;
+  if(book.init!=null) n.initMisc=book.init-R.init;
+  if(book.grap!=null&&R.grap!=null) n.grapMisc=book.grap-R.grap;
+  for(const k of ['fort','ref','will']) if(book[k]!=null) n.saveMisc[k]=book[k]-R.saves[k];
+  if(book.cp!=null) n.cpMisc=book.cp-(R.cpCalc-n0(n.cpMisc));
+  if(book.rep!=null) n.repMisc=book.rep-R.rep;
+  if(book.ap!=null&&book.ap!==R.apCalc) n.ap=String(book.ap);
+  R=npcCalc(n);
+  n.attacks.forEach((a,i)=>{ if(a._b!=null) a.am=a._b-R.atk[i].bonus; if(a.dice) a.dm=(a._m||0)-R.atk[i].sb; delete a._b; delete a._m; });
+  R=npcCalc(n);
+  n.skills.forEach((s,i)=>{ if(s._b!=null) s.m=String(s._b-R.sk[i].tot); if(s._x) s.x=s._x.replace(/^\((.*)\)$/,'$1'); delete s._b; delete s._x; });
+  for(const k of ['babMisc','hpMisc','defMisc','initMisc','grapMisc','cpMisc','repMisc']) n[k]=n0(n[k]);
+  n.notes=notes.join('\n');
+  n.imported=true;
+  return n;
+}
+
+function importPanel(){
+  return `<div class="sharebox" id="npImp"><b>Start from a statblock</b>
+    <p>Pick a creature or NPC from the books, or paste a statblock (the core book's one-paragraph style or the Creatures Compendium's line-by-line style). The book's numbers are kept as printed; any feats you add afterwards change them.</p>
+    <div class="impbar"><input id="impQ" placeholder="Search by name, type or book…"><select id="impSrc"><option value="">All books</option></select></div>
+    <ul class="clist implist" id="impList"><li class="muted">Loading…</li></ul>
+    <details><summary>Paste a statblock instead</summary><textarea id="impTxt" rows="7" placeholder="Name&#10;Medium animal; AL none&#10;hp 13 (2d8+4) …"></textarea><button class="cbtn" id="impGo">Import</button> <span class="muted small" id="impMsg"></span></details>
+    <button class="cmini" id="impClose">Close</button></div>`;
+}
+function openFromNpc(n){ saveNpc(n); location.hash='npc/'+n.id; }
+async function showImport(){
+  const box=$('#impBox'); box.innerHTML=importPanel();
+  $('#impClose').onclick=()=>box.innerHTML='';
+  $('#impGo').onclick=()=>{ try{ const n=parseStatblock($('#impTxt').value); openFromNpc(n); }catch(e){ $('#impMsg').textContent='Could not read that statblock: it needs at least a CR and hit points.'; } };
+  const P=await presetsLoad();
+  const srcs=[...new Set(P.map(x=>x.src))].sort(); $('#impSrc').innerHTML+=srcs.map(s=>`<option>${esc(s)}</option>`).join('');
+  const typeOf=x=>{ const l=x.t.split('\n')[1]||''; return x.f==='B'?l.split(';')[0]:(l.match(/CR [^;]*;\s*([^;]*)/)||[])[1]||''; };
+  const draw=()=>{ const q=$('#impQ').value.trim().toLowerCase(), s=$('#impSrc').value;
+    const L=P.map((x,i)=>({x,i,ty:typeOf(x)})).filter(({x,ty})=>(!s||x.src===s)&&(!q||(x.n+' '+ty+' '+x.src).toLowerCase().includes(q)));
+    $('#impList').innerHTML=L.slice(0,300).map(({x,i,ty})=>`<li><a class="x" href="#" data-imp="${i}"><b>${esc(x.n)}</b></a><span>CR ${esc(x.cr)} · ${esc(ty)} · ${esc(x.src)}</span><a class="cmini" href="#${esc(x.pid)}" target="_blank" rel="noopener">Book page</a></li>`).join('')||'<li class="muted">No matches.</li>'; };
+  $('#impQ').oninput=draw; $('#impSrc').onchange=draw; draw(); $('#impQ').focus();
+  $('#impList').onclick=e=>{ const a=e.target.closest('[data-imp]'); if(!a) return; e.preventDefault(); const x=P[+a.dataset.imp];
+    try{ const n=parseStatblock(x.t); n.from={pid:x.pid,src:x.src,name:x.n}; openFromNpc(n); }catch(err){ a.closest('li').insertAdjacentHTML('beforeend','<span class="muted small">Could not read this one.</span>'); } };
 }
 /*END-NPC-JS*/
 function route(){
