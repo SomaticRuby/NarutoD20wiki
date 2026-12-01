@@ -71,3 +71,5 @@ Each page and technique carries its source book; the sidebar has a book filter.
 
 ### Advanced and prestige class labels
 `pipeline/class_kind.py` runs after `link_fixes.py`. It marks each class page in chapter 9 as an advanced class (17) or a prestige class (27), using the page's own wording ("The following information pertains to the X prestige class"), and stores it as `ck` on the page. The sidebar list and the page heading show this as a coloured tag.
+
+Link fix for "Perform check": `link_fixes.py` rule 5 points technique "Perform check" mentions at the Perform requirements rules, or unlinks them on that rules page itself. In this book, a Perform check is a check with the technique's own skill (Ninjutsu, Genjutsu, Taijutsu, Chakra Control or Fuinjutsu). Mentions of the Perform (Cha) skill keep their link: lists with Bluff and Diplomacy, Craft (visual art) and Knowledge (art), and "the Perform skill". The glossary has a matching "Perform check" entry.

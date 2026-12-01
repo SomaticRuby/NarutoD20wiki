@@ -40,6 +40,7 @@ KEEP_NEXT = {"Champion", "Guardian", "Summon", "Summons", "Clan", "Pact"}
 SKIP_PREV = {"The", "A", "An", "One", "This", "That", "Its", "His", "Her", "Their", "Each", "Any", "No", "Of", "All",
              "See", "Use", "With", "For", "In", "On", "By", "As", "Or", "And", "If", "When", "Unlike", "Either", "Requires"}
 SEAL_ITEM = "#craft-calligraphy-int"
+PERFORM_REQ = "#learning-and-performing-techniques--perform-requirements"
 ONE_OFF = [  # (page id or None, link text, old href, new href or None to unlink)
     ("chapter-feats", "Endurance", "#disciplines--endurance", "#chapter-feats--endurance"),
     ("lifestyle-goods-and-services", "Surgery", "#chapter-feats--surgery", None),
@@ -94,6 +95,15 @@ def fix(segs, pid):
             # lowercase means the object; capitalized "Advanced Seals" names the subtype (except in the calligraphy table)
             if (txt[0] == "a" or pid == "craft-calligraphy-int") and not (nxt and re.match(r"^(:| (techniques?|subtype|fuinjutsu)\b)", nxt[1], re.I)):
                 s[2] = SEAL_ITEM; s[3:] = ["Advanced seal: made with Craft (calligraphy)"]; stats["advanced seal → item"] += 1
+        # 5. "Perform check" for a technique means a check with the technique's own skill, not the Perform (Cha) skill
+        elif href.startswith("#chapter-skills--perform-cha") and txt.lower().startswith("perform"):
+            before = "".join(x[1] for x in out[:i]); sent = re.split(r"[.!?:]\s", before)[-1]
+            skill = pid == "chapter-skills" or re.search(r"Bluff|Diplomacy|Craft \(visual art\)|Knowledge \(art\)", sent) \
+                    or (nxt and re.match(r"^ skills?\b", nxt[1]))
+            if not skill:
+                if pid == "learning-and-performing-techniques": del s[2:]
+                else: s[2] = PERFORM_REQ; s[3:] = []
+                stats["perform check → technique rules"] += 1
         elif href == "#weapons--critical" and not WEAPON_PAGES.match(pid or ""):
             del s[2:]; stats["unlinked: critical"] += 1
         else:

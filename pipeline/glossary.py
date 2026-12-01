@@ -212,7 +212,9 @@ g(T, "Learn DC", "The target for Learn checks: 10 + the technique's rank + its c
 g(T, "Successes", "How many times the Learn DC must be beaten to learn a technique. Each attempt takes one day per technique rank.",
   "learning-and-performing-techniques", ("success",), mark=0)
 g(T, "Perform requirements", "What it takes to use a known technique: either a set number of ranks in its skill (the threshold) or a successful skill check against its Perform DC.",
-  "learning-and-performing-techniques--perform-requirements", ("perform requirement", "Perform check"), mark=1)
+  "learning-and-performing-techniques--perform-requirements", ("perform requirement",), mark=1)
+g(T, "Perform check", "The check to use a technique, rolled with the skill that matches its type: Ninjutsu, Genjutsu, Taijutsu, Chakra Control or Fuinjutsu (1d20 + ranks + ability modifier + bonuses). It is not the Perform (Cha) skill used to entertain an audience.",
+  "learning-and-performing-techniques--perform-requirements", ("Perform checks",), mark=1)
 g(T, "Skill threshold", "The number of skill ranks at which a character performs a technique automatically, with no check.",
   "learning-and-performing-techniques--perform-requirements", ("threshold",), mark=1)
 g(T, "Perform DC", "The skill check needed to perform a technique when below its skill threshold: 10 + rank + complexity rating. Failing wastes the action but not the chakra.",
