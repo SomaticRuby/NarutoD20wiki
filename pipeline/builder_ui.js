@@ -357,7 +357,6 @@ function checklist(c,D){
       if(rk>lim) add('warn',`${esc(t.romaji)} is rank ${rk}; you can learn techniques up to rank ${lim} at your level.`); }
     { const ra=raceAffinity(r), known=natKnown(c), sec=(c.nat.s||[]).length, allow=natSec(L);
       if(!c.nat.p) add('todo',`Choose your elemental affinity (your primary chakra nature)${ra?`: your race gives ${esc(ra)}`:''}.`);
-      else if(ra&&c.nat.p!==ra) add('warn',`${esc(r.n)} has the ${esc(ra)} affinity, but your primary affinity is ${esc(c.nat.p)}.`);
       if(sec>allow) add('info',`You've marked ${sec} other nature${sec>1?'s':''}; your level gives ${allow} (at 11th, 16th and 21st level). Fine if a feat, bloodline or class ability gave ${sec-allow>1?'them':'it'}.`);
       else if(sec<allow) add('todo',`Choose ${allow-sec} more chakra nature${allow-sec>1?'s':''} (gained at 11th, 16th and 21st level).`);
       for(const x of c.techs){ const t=techOf(x.id); if(!t) continue; const need=(t.sub||[]).map(s=>NAT_SUB[s]).filter(Boolean);
