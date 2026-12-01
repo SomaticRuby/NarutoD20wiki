@@ -439,6 +439,10 @@ td.rk{white-space:nowrap;color:var(--muted)}
   .tbl.dense th,.tbl.dense td{padding:4px 4px}
   article.wide.xwide{padding-left:16px;padding-right:16px}
 }
+.cktag{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:0 6px;border-radius:4px;line-height:16px;vertical-align:1px}
+.ck-a{background:#e3eedb;color:#35602a}.ck-p{background:#efe0f3;color:#6b2f7d}
+@media (prefers-color-scheme:dark){.ck-a{background:#2c3d25;color:#b7dca6}.ck-p{background:#3b2742;color:#e2bdec}}
+.cklead{margin:-4px 0 14px;font-size:14px}
 </style>
 </head>
 <body>
@@ -492,7 +496,7 @@ Promise.all([fetch('techniques.json').then(r=>r.json()),fetch('pages.json').then
   const techText=x=>[x.name,x.typeline||'',...(x.body||[]).map(segText),x.see?x.see[0]:''].join(' ').toLowerCase();
   const pageText=x=>[x.t,...x.b.map(blockText)].join(' ').toLowerCase();
   for(const x of P){ if(x.lv==='chapter'&&!x.b.length) continue;
-    E.push({id:x.id,c:x.c,title:NU(x.t),sub:CH[x.c]+(x.src&&x.c!==19?' · '+x.src:''),order:x.pg,txt:null,src:x,mk:pageText,book:x.src||''});
+    E.push({id:x.id,c:x.c,title:NU(x.t),ck:x.ck||'',sub:x.ck?(x.src||'Core rulebook'):CH[x.c]+(x.src&&x.c!==19?' · '+x.src:''),order:x.pg,txt:null,src:x,mk:pageText,book:x.src||''});
     x.b.forEach((b,i)=>{ if((b.merged||b.d20sec)&&b.id&&b.text!==x.t) E.push({id:b.id,c:x.c,title:NU(b.text),sub:`${CH[x.c]} · in ${NU(x.t)}`,order:x.pg+i/1000,txt:null,src:x,sec:1,book:x.src||'',mk:()=>b.text.toLowerCase()}); }); }
   for(const x of [...S].sort((a,b)=>a.name.localeCompare(b.name)))
     E.push({id:x.id,c:10,title:`${x.name} ${KINDLAB[x.kind]}`,sub:`${x.note||x.cats.join(', ')+' subtype'} · ${x.techs.length} techniques`,order:'',txt:null,src:x,sec:(x.kind==='descriptor'||x.kind==='subtype'||x.techs.length<2)?1:0,mk:x=>x.name.toLowerCase()+' '+KINDLAB[x.kind],subt:x});
@@ -606,7 +610,7 @@ function renderList(){
     if(!q && e.c!==last){ html+=fold
       ?`<li class="grp fold${shut?'':' open'}" data-g="${e.c}" role="button" tabindex="0" aria-expanded="${!shut}"><span class="car">▸</span>${e.c?e.c+'. ':''}${esc(CH[e.c])}<span class="cnt">${n[e.c]}</span></li>`
       :`<li class="grp">${e.c?e.c+'. ':''}${esc(CH[e.c])}</li>`; last=e.c; }
-    html+=`<li data-c="${e.c}"${shut?' hidden':''}><a href="#${e.id}" class="${e.id===cur?'on':''}"><div class="n">${esc(e.title)}</div><div class="m">${esc(e.sub)}</div></a></li>`;
+    html+=`<li data-c="${e.c}"${shut?' hidden':''}><a href="#${e.id}" class="${e.id===cur?'on':''}"><div class="n">${esc(e.title)}</div><div class="m">${e.ck?`<span class="cktag ck-${e.ck[0].toLowerCase()}">${esc(e.ck)}</span> `:''}${esc(e.sub)}</div></a></li>`;
   }
   if(!q&&!tf&&$('#chap').value==='10') html=`<li class="hint">Pick a type, tag or subtype above to list techniques, or search by name. Below are the rules for techniques, then the technique categories and clans.</li>`+html;
   $('#list').innerHTML=html;
@@ -650,7 +654,7 @@ function tableHTML(b){
 function showPage(x,anchor){
   document.title=`${x.t} — Naruto d20 Wiki`;
   startMark(new Set([x.id,...x.b.filter(b=>b.id).map(b=>b.id)]));
-  let h=`<div class="crumb"><a href="#" data-chap="${x.c}">${x.c?x.c+'. ':''}${esc(CH[x.c])}</a> · ${x.src?(x.c===19?'supplement':'from '+srcLink(x.src)+(Number.isInteger(x.pg)?', page '+x.pg:'')):Number.isInteger(x.pg)?'book page '+x.pg:'core rules, from the d20 Modern Core Rulebook'}</div><h2>${esc(NU(x.t))}</h2>`;
+  let h=`<div class="crumb"><a href="#" data-chap="${x.c}">${x.c?x.c+'. ':''}${esc(CH[x.c])}</a> · ${x.src?(x.c===19?'supplement':'from '+srcLink(x.src)+(Number.isInteger(x.pg)?', page '+x.pg:'')):Number.isInteger(x.pg)?'book page '+x.pg:'core rules, from the d20 Modern Core Rulebook'}</div><h2>${esc(NU(x.t))}</h2>${x.ck?`<p class="cklead"><span class="cktag ck-${x.ck[0].toLowerCase()}">${esc(x.ck)}</span> ${x.ck[0]==='A'?'Available from 3rd character level once you meet the requirements.':'For experienced characters: usually not available before 6th character level, with stricter requirements.'} See <a class="x" href="#chapter-advanced-and-prestige-classes">Advanced and Prestige Classes</a>.</p>`:''}`;
   const ctx={};
   for(let i=0;i<x.b.length;i++){ const b=x.b[i];
     const g=blockGroup(x,i,ctx); if(g&&g.pre) h+=g.pre; else if(g){ h+=g.html; i=g.next-1; continue; }

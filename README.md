@@ -68,3 +68,6 @@ Each page and technique carries its source book; the sidebar has a book filter.
   - Each weapon slot has a "Choose weapon…" button that fills in its stats and works out the attack bonus: melee or ranged, −4 without the group's proficiency feat, +1 for a matching Weapon Focus, and the armor penalty when not proficient with your armor. It also notes the Str bonus to damage.
   - "Choose armor…" fills in the armor fields. The Defense equipment bonus is then calculated, using the nonproficient bonus without Armor Proficiency.
   - "Browse gear…" adds items with their weight, and the section shows the total weight carried.
+
+### Advanced and prestige class labels
+`pipeline/class_kind.py` runs after `link_fixes.py`. It marks each class page in chapter 9 as an advanced class (17) or a prestige class (27), using the page's own wording ("The following information pertains to the X prestige class"), and stores it as `ck` on the page. The sidebar list and the page heading show this as a coloured tag.
