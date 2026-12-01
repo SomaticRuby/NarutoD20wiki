@@ -3,7 +3,12 @@
 const PK={};
 function sectionOf(h){ // blocks under a '#page' or '#page--anchor' link
   h=(h||'').replace(/^#/,''); const p=P.find(p=>p.id===h); if(p) return p.b;
-  for(const p of P){ const i=p.b.findIndex(b=>b.id===h); if(i<0) continue; const lv=p.b[i].lvl||9, out=[];
+  for(const p of P){ const i=p.b.findIndex(b=>b.id===h); if(i<0) continue; const a=p.b[i];
+    if(a.t!=='h'){ // an anchor on a paragraph (a talent or ability written inline as "Name: text"): that paragraph plus its own Prerequisite/Special lines
+      const out=[a], TX=b=>b.text||(b.segs||[]).map(s=>s[1]).join('');
+      for(const b of p.b.slice(i+1)){ if(b.t==='h'||(b.t==='p'&&/^[A-Z][\w' /–-]{2,40}:/.test(TX(b))&&!/^(Prerequisites?|Special|Normal|Note):/.test(TX(b)))) break; out.push(b); }
+      return out; }
+    const lv=a.lvl||9, out=[];
     for(const b of p.b.slice(i+1)){ if(b.t==='h'&&(b.lvl||9)<=lv) break; out.push(b); } return out; }
   return [];
 }
@@ -71,8 +76,8 @@ function openPicker(o){ // {title, items, ctx?, have?:Set(keys), onPick(item), n
   box.onclick=e=>{ const t=e.target;
     if(t.classList.contains('pkback')||t.id==='pkX') return closePicker();
     const ch=t.closest('.pkchip'); if(ch){ PK.cat=ch.dataset.cat; box.querySelectorAll('.pkchip').forEach(x=>x.classList.toggle('on',x===ch)); PK.lim=60; return pkDraw(); }
-    const ad=t.closest('[data-pkadd]'); if(ad){ const it=PK.vis[+ad.dataset.pkadd]; o.onPick(it); if(o.have) o.have.add(it.key);
-      if(o.ctx) o.ctx=o.refresh?o.refresh():o.ctx; ad.textContent='Added ✓'; if(o.repeat&&o.items===PK.o.items){ setTimeout(()=>{ ad.textContent=(o.verb||'Add')+' another'; },700); } else ad.disabled=true; if(o.check&&PK.o===o&&document.getElementById('pkBox').innerHTML) pkDraw(); return; }
+    const ad=t.closest('[data-pkadd]'); if(ad){ const it=PK.vis[+ad.dataset.pkadd]; o.onPick(it); if(o.have&&!it.rep) o.have.add(it.key);
+      if(o.ctx) o.ctx=o.refresh?o.refresh():o.ctx; ad.textContent='Added ✓'; if((o.repeat||it.rep)&&o.items===PK.o.items){ setTimeout(()=>{ ad.textContent=(o.verb||'Add')+' another'; },700); } else ad.disabled=true; if(o.check&&PK.o===o&&document.getElementById('pkBox').innerHTML) pkDraw(); return; }
     const dt=t.closest('[data-pkmore]'); if(dt){ const i=+dt.dataset.pkmore; const card=dt.closest('.pkcard'); const d=card.querySelector('.pkfull');
       if(d.innerHTML){ d.innerHTML=''; dt.textContent='Full rules ▾'; } else { const it=PK.vis[i]; d.innerHTML=(it.tech?techFullHTML(it.tech):blocksHTML(sectionOf(it.h)))||'<p class="muted">No further text.</p>'; dt.textContent='Hide rules ▴'; } return; }
     if(t.id==='pkMore'){ PK.lim+=80; return pkDraw(); }
@@ -130,10 +135,10 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-pick]'); 
 function pickTalent(cid){ const c=SH.c, cl=BD.cls[cid]; if(!cl||!cl.tal) return;
   const mine=()=>c.tal.filter(t=>t.c===cid).map(t=>cl.tal.find(x=>x.n===t.n)).filter(Boolean);
   const k=c.classes.find(x=>x.c===cid)||{c:cid,lv:0}, allow=talentsAllowed(k);
-  openPicker({title:`${cl.n} talents`, items:cl.tal.map(t=>({n:t.n,key:t.n,s:t.s,pre:t.pre,cats:[t.tr+' tree'],h:t.h})), have:new Set(c.tal.filter(t=>t.c===cid).map(t=>t.n)),
+  openPicker({title:`${cl.n} talents`, items:cl.tal.map(t=>({n:t.n,key:t.n,rep:t.rep,s:t.s+(t.rep?' (Can be taken more than once.)':''),pre:t.pre,cats:[t.tr+' tree'],h:t.h})), have:new Set(c.tal.filter(t=>t.c===cid&&!(cl.tal.find(x=>x.n===t.n)||{}).rep).map(t=>t.n)),
     check:i=>talCheck(cl,i.pre,mine()),
     note:'Talents come in trees. Most trees must be taken in order: the ✓ and ✗ show whether you have the talents each one needs. Talents that change numbers on your sheet are added for you.',
-    onPick:i=>{ if(c.tal.some(t=>t.c===cid&&t.n===i.n)) return; c.tal.push({c:cid,n:i.n}); if(c.tal.filter(t=>t.c===cid).length>=allow) closePicker(); }, onClose:()=>{ drawSheet(); persist(); }});
+    onPick:i=>{ if(!(cl.tal.find(x=>x.n===i.n)||{}).rep&&c.tal.some(t=>t.c===cid&&t.n===i.n)) return; c.tal.push({c:cid,n:i.n}); if(c.tal.filter(t=>t.c===cid).length>=allow) closePicker(); }, onClose:()=>{ drawSheet(); persist(); }});
 }
 // ---- equipment
 const eqFacts=(x,keys)=>keys.map(([k,l,f])=>x[k]?[l,f?f(x[k]):x[k]]:null).filter(Boolean);

@@ -340,7 +340,8 @@ function checklist(c,D){
     for(const k of c.classes){ const cl=BD.cls[k.c]; if(!cl||!cl.tal) continue; const allow=talentsAllowed(k), mine=c.tal.filter(t=>t.c===cl.id);
       if(mine.length<allow) add('todo',`Choose ${allow-mine.length} more ${esc(cl.n)} talent${allow-mine.length>1?'s':''}.`);
       else if(mine.length>allow) add('warn',`You have ${mine.length-allow} more ${esc(cl.n)} talent${mine.length-allow>1?'s':''} than your ${esc(cl.n)} level allows.`);
-      const seen=new Set(); mine.forEach(t=>{ if(seen.has(t.n)) add('warn',`${esc(t.n)} is chosen twice.`); seen.add(t.n); });
+      const seen=new Set(); mine.forEach(t=>{ const d=cl.tal.find(x=>x.n===t.n), key=d&&d.rep?t.n+'|'+(t.x||''):t.n;
+        if(seen.has(key)) add('warn',d&&d.rep&&t.x?`${esc(t.n)} is chosen twice for ${esc(t.x)}; each time it must apply to something different.`:`${esc(t.n)} is chosen twice.`); if(!(d&&d.rep&&!t.x)) seen.add(key); });
       mine.forEach((t,i)=>{ const d=cl.tal.find(x=>x.n===t.n); if(!d) return; const bad=talCheck(cl,d.pre,mine.filter((_,j)=>j!==i).map(x=>cl.tal.find(y=>y.n===x.n)).filter(Boolean)).filter(x=>x.ok===false).map(x=>x.t);
         if(bad.length) add('warn',`${esc(t.n)} needs ${esc(bad.join(', '))}.`); if(talNeedsSkill(t)&&!t.x) add('todo',`Choose the skill for ${esc(t.n)}.`); }); }
     if(D.armorP===false) add('warn',`You aren't proficient with ${esc(c.armor.cat.toLowerCase())} armor: its smaller nonproficient bonus is used and its armor penalty applies to your attacks. Take the Armor Proficiency (${esc(c.armor.cat.toLowerCase())}) feat.`);

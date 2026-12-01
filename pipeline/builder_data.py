@@ -206,9 +206,18 @@ for c in classes:
             body = m.group(2); pre = ""
             mi = re.search(r"\s*Prerequisites?:\s*(.*)$", body)
             if mi: pre = mi.group(1).strip().rstrip("."); body = body[:mi.start()]
-            tal.append({"n": m.group(1), "tr": tree, "s": short(body, 240), "pre": pre, "h": "#" + b["id"]})
+            sm = short(body, 240)
+            if re.search(r"following|listed below", sm):   # e.g. Savant: "Select one of the skills listed in the following paragraph." -> use the sentences that say what it does
+                rest = re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", body).strip())[1:]
+                sm = ""
+                for x in rest:
+                    if len(sm) + len(x) > 240: break
+                    sm = (sm + " " + x).strip()
+                sm = sm or short(body, 240)
+            tal.append({"n": m.group(1), "tr": tree, "s": sm, "pre": pre, "h": "#" + b["id"]})
+            if re.search(r"(multiple times|more than once|several times)(?! (per|a|each|in) )", body, re.I): tal[-1]["rep"] = 1   # the book lets you take it again
         elif tal and tal[-1]["tr"] == tree and not m:
-            pass                                             # continuation text stays in the full rules
+            if re.search(r"(multiple times|more than once|several times)(?! (per|a|each|in) )", t, re.I): tal[-1]["rep"] = 1
     if tal: c["tal"] = tal
 
 # ---- occupations: what the builder applies (class-skill choices, bonus feat, wealth and reputation)
