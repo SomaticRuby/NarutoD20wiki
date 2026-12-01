@@ -145,7 +145,7 @@ function featFx(c){
 }
 function calc(c){
   const D={ab:{},level:0,bab:0,fort:0,ref:0,will:0,cdef:0,rep:0,sp:0,cs:new Set(),notes:[]};
-  syncOrigin(c); const RACE=D.race=raceOf(c), OCC=D.occ=occOf(c);
+  syncOrigin(c); const RACE=D.race=raceOf(c), OCC=D.occ=occOf(c); D.nonhuman=!!RACE&&RACE.n!=='Human';
   for(const a of ABL){ const r=(RACE&&RACE.ab&&RACE.ab[a])||0, s=n0(c.abil[a].s)+r, t=c.abil[a].t; const eff=t===''||t==null?s:n0(t);
     D.ab[a]={s,r,m:Math.floor((s-10)/2),tm:t===''||t==null?null:Math.floor((n0(t)-10)/2),e:Math.floor((eff-10)/2)}; }
   const M=a=>D.ab[a].e; const FX=D.fx=featFx(c), S=FX.sum;
@@ -167,7 +167,7 @@ function calc(c){
     for(const row of cl.t.slice(0,lv)){ const sp=String(row[6]||'').toLowerCase(); D.featCls=(D.featCls||0)+(sp.match(/bonus feat/g)||[]).length; D.talents=(D.talents||0)+(sp.match(/talent/g)||[]).length; } }
     else { D.bab+=n0(k.bab); D.fort+=n0(k.fort); D.ref+=n0(k.ref); D.will+=n0(k.will); D.cdef+=n0(k.def); D.rep+=n0(k.rep); var per=n0(k.sp);
       (k.cs||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>D.cs.add(s)); }
-    const each=Math.max(1,per+M('int'));
+    const each=Math.max(1,per-(D.nonhuman?1:0)+M('int'));   // nonhuman races: 1 fewer per level (Table 2-1)
     D.sp+= i===0 ? each*4+each*(lv-1) : each*lv;          // first class taken: skill points ×4 at 1st level
   });
   const L=D.level;
@@ -191,7 +191,7 @@ function calc(c){
   D.melee=D.bab+M('str')+D.size+n0(c.atk.melee); D.ranged=D.bab+M('dex')+D.size+n0(c.atk.ranged);
   D.mods={str:M('str')};
   D.wpn=c.weapons.map(w=>weaponCalc(c,D,w));
-  D.featGen=D.level?1+Math.floor(D.level/3):0; D.featCls=D.featCls||0; D.talents=D.talents||0;
+  D.featGen=D.level?1+Math.floor(D.level/3)-(D.nonhuman?1:0):0; D.featCls=D.featCls||0; D.talents=D.talents||0;
   D.repTot=D.rep+n0(c.repMisc)+S(FX.rep);
   D.maxR=L+3; D.maxX=(L+3)/2;
   D.spent=0; D.sk=c.skills.map(s=>{ const meta=BD.sk[s.n]||{ab:'None'}; const occ=occSkill(c,s), clsSk=D.cs.has(s.n), cls=s.cs!=null?!!s.cs:clsSk||occ;
@@ -285,6 +285,7 @@ function originHTML(c,ro){ syncOrigin(c); const r=raceOf(c), o=occOf(c); if(!r&&
     h+=`<div class="oblk"><b>${esc(r.n)}</b> <span class="muted small">race</span>${applied.length?`<div class="small">Added for you: ${esc(applied.join(' · '))}</div>`:''}
       ${(r.bf||[]).filter(x=>x.length===1).map(x=>`<div class="small">Bonus feat: ${esc(x[0])}</div>`).join('')}
       ${choose.map(opts=>`<label class="small">Bonus feat (choose one) ${ro?esc(c.rf.feat||'—'):`<select data-k="rf.feat"><option value="">Choose…</option>${opts.map(f=>`<option${c.rf.feat===f?' selected':''} title="${esc(fn(f))}">${esc(f)}</option>`).join('')}</select>`}</label>`).join('')}
+      ${r.n!=='Human'?`<div class="small">As a nonhuman race: 1 fewer skill point per class level (4 fewer at 1st level) and one fewer feat at 1st level, applied for you (see <a class="x" href="#chapter-nonhuman-heroes">Table 2-1</a>).</div>`:''}
       ${r.n==='Human'?`<div class="small">No extra skill points or feat are added: the book says the Human bonus skill points, bonus feat and Simple Weapons Proficiency are already built into the basic classes (see <a class="x" href="${r.h}">Human</a>).</div>`:''}
       ${r.la?`<div class="small">Level adjustment +${r.la}: you need experience as if you were ${r.la} level${r.la>1?'s':''} higher.</div>`:''}
       ${r.x&&r.x.length?`<details class="small"><summary>Other race traits</summary>${r.x.filter(([k])=>!/^(Bonus Feat|Skill Bonus|Natural Armor|Level Adjustment)$/.test(k)).map(([k,v])=>`<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}</details>`:''}</div>`; }
@@ -315,7 +316,7 @@ function checklist(c,D){
       if(rk<n) add('warn',`${esc(o.n)} needs ${n} ranks in ${esc(k)} (you have ${rk}).`); }
     if(o.age&&c.age!==''&&!isNaN(+c.age)&&+c.age<o.age) add('warn',`${esc(o.n)} requires age ${o.age} or older.`); }
   if(L){ const allow=D.featGen+D.featCls, have=c.feats.length;
-    if(have<allow) add('todo',`Choose ${allow-have} more feat${allow-have>1?'s':''}: you get ${D.featGen} for your level${D.featCls?` and ${D.featCls} bonus feat${D.featCls>1?'s':''} from your class${c.classes.length>1?'es':''}`:''}. Bonus feats from race and occupation are extra.`);
+    if(have<allow) add('todo',`Choose ${allow-have} more feat${allow-have>1?'s':''}: you get ${D.featGen} for your level${D.nonhuman?' (one fewer at 1st level for a nonhuman race)':''}${D.featCls?` and ${D.featCls} bonus feat${D.featCls>1?'s':''} from your class${c.classes.length>1?'es':''}`:''}. Bonus feats from race and occupation are extra.`);
     else if(have>allow) add('warn',`You have ${have-allow} more feat${have-allow>1?'s':''} than your level allows (${D.featGen} for your level${D.featCls?` + ${D.featCls} class bonus feat${D.featCls>1?'s':''}`:''}). Some class bonus feats must come from the class's own list.`);
     for(const k of c.classes){ const cl=BD.cls[k.c]; if(!cl||!cl.tal) continue; const allow=talentsAllowed(k), mine=c.tal.filter(t=>t.c===cl.id);
       if(mine.length<allow) add('todo',`Choose ${allow-mine.length} more ${esc(cl.n)} talent${allow-mine.length>1?'s':''}.`);
