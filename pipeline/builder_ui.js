@@ -285,6 +285,7 @@ function originHTML(c,ro){ syncOrigin(c); const r=raceOf(c), o=occOf(c); if(!r&&
     h+=`<div class="oblk"><b>${esc(r.n)}</b> <span class="muted small">race</span>${applied.length?`<div class="small">Added for you: ${esc(applied.join(' · '))}</div>`:''}
       ${(r.bf||[]).filter(x=>x.length===1).map(x=>`<div class="small">Bonus feat: ${esc(x[0])}</div>`).join('')}
       ${choose.map(opts=>`<label class="small">Bonus feat (choose one) ${ro?esc(c.rf.feat||'—'):`<select data-k="rf.feat"><option value="">Choose…</option>${opts.map(f=>`<option${c.rf.feat===f?' selected':''} title="${esc(fn(f))}">${esc(f)}</option>`).join('')}</select>`}</label>`).join('')}
+      ${r.n==='Human'?`<div class="small">No extra skill points or feat are added: the book says the Human bonus skill points, bonus feat and Simple Weapons Proficiency are already built into the basic classes (see <a class="x" href="${r.h}">Human</a>).</div>`:''}
       ${r.la?`<div class="small">Level adjustment +${r.la}: you need experience as if you were ${r.la} level${r.la>1?'s':''} higher.</div>`:''}
       ${r.x&&r.x.length?`<details class="small"><summary>Other race traits</summary>${r.x.filter(([k])=>!/^(Bonus Feat|Skill Bonus|Natural Armor|Level Adjustment)$/.test(k)).map(([k,v])=>`<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}</details>`:''}</div>`; }
   if(o){ h+=`<div class="oblk"><b>${esc(o.n)}</b> <span class="muted small">occupation${o.age?` · age ${o.age}+`:''}</span>`;
