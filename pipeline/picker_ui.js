@@ -72,7 +72,7 @@ function openPicker(o){ // {title, items, ctx?, have?:Set(keys), onPick(item), n
     if(t.classList.contains('pkback')||t.id==='pkX') return closePicker();
     const ch=t.closest('.pkchip'); if(ch){ PK.cat=ch.dataset.cat; box.querySelectorAll('.pkchip').forEach(x=>x.classList.toggle('on',x===ch)); PK.lim=60; return pkDraw(); }
     const ad=t.closest('[data-pkadd]'); if(ad){ const it=PK.vis[+ad.dataset.pkadd]; o.onPick(it); if(o.have) o.have.add(it.key);
-      if(o.ctx) o.ctx=o.refresh?o.refresh():o.ctx; ad.textContent='Added ✓'; ad.disabled=true; if(o.check&&PK.o===o&&document.getElementById('pkBox').innerHTML) pkDraw(); return; }
+      if(o.ctx) o.ctx=o.refresh?o.refresh():o.ctx; ad.textContent='Added ✓'; if(o.repeat&&o.items===PK.o.items){ setTimeout(()=>{ ad.textContent=(o.verb||'Add')+' another'; },700); } else ad.disabled=true; if(o.check&&PK.o===o&&document.getElementById('pkBox').innerHTML) pkDraw(); return; }
     const dt=t.closest('[data-pkmore]'); if(dt){ const i=+dt.dataset.pkmore; const card=dt.closest('.pkcard'); const d=card.querySelector('.pkfull');
       if(d.innerHTML){ d.innerHTML=''; dt.textContent='Full rules ▾'; } else { const it=PK.vis[i]; d.innerHTML=(it.tech?techFullHTML(it.tech):blocksHTML(sectionOf(it.h)))||'<p class="muted">No further text.</p>'; dt.textContent='Hide rules ▴'; } return; }
     if(t.id==='pkMore'){ PK.lim+=80; return pkDraw(); }
@@ -126,7 +126,7 @@ function pickOne(kind,target){ const isC=target==='char', obj=isC?SH.c:NP.n;
     onPick:i=>{ obj[kind==='race'?'race':'occupation']=i.n; closePicker(); }, onClose:()=>{ if(isC){ drawSheet(); persist(); } else { npcDraw(); npcPersist(); } }});
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pick]'); if(!b) return; e.preventDefault();
-  const [k,t]=b.dataset.pick.split(':'); if(k==='talent') pickTalent(t); else if(k==='feat') pickFeat(t); else if(k==='tech') pickTech(t); else pickOne(k,t); });
+  const [k,t]=b.dataset.pick.split(':'); if(k==='weapon') pickWeapon(+t); else if(k==='armor') pickArmor(); else if(k==='gear') pickGear(); else if(k==='talent') pickTalent(t); else if(k==='feat') pickFeat(t); else if(k==='tech') pickTech(t); else pickOne(k,t); });
 function pickTalent(cid){ const c=SH.c, cl=BD.cls[cid]; if(!cl||!cl.tal) return;
   const mine=()=>c.tal.filter(t=>t.c===cid).map(t=>cl.tal.find(x=>x.n===t.n)).filter(Boolean);
   const k=c.classes.find(x=>x.c===cid)||{c:cid,lv:0}, allow=talentsAllowed(k);
@@ -134,6 +134,32 @@ function pickTalent(cid){ const c=SH.c, cl=BD.cls[cid]; if(!cl||!cl.tal) return;
     check:i=>talCheck(cl,i.pre,mine()),
     note:'Talents come in trees. Most trees must be taken in order: the ✓ and ✗ show whether you have the talents each one needs. Talents that change numbers on your sheet are added for you.',
     onPick:i=>{ if(c.tal.some(t=>t.c===cid&&t.n===i.n)) return; c.tal.push({c:cid,n:i.n}); if(c.tal.filter(t=>t.c===cid).length>=allow) closePicker(); }, onClose:()=>{ drawSheet(); persist(); }});
+}
+// ---- equipment
+const eqFacts=(x,keys)=>keys.map(([k,l,f])=>x[k]?[l,f?f(x[k]):x[k]]:null).filter(Boolean);
+const WKEYS=[['dmg','Damage'],['crit','Critical'],['dt','Type'],['rng','Range',v=>/\d$/.test(v)?v+' ft.':v],['burst','Burst'],['ref','Reflex DC'],['wt','Weight'],['sz','Size'],['dc','Purchase DC'],['res','Restriction']];
+const AKEYS=[['bon','Armor bonus'],['np','Nonproficient'],['maxdex','Max Dex'],['pen','Penalty'],['spd','Speed',v=>v+' ft.'],['wt','Weight'],['dc','Purchase DC'],['res','Restriction']];
+const GKEYS=[['sz','Size'],['wt','Weight'],['dc','Purchase DC'],['res','Restriction']];
+function pickWeapon(i){ const c=SH.c;
+  openPicker({title:'Choose a weapon', items:BD.eq.w.map((w,k)=>({n:w.n,key:w.cat+'|'+w.n,s:w.s||'',facts:eqFacts(w,WKEYS),cats:[w.cat],h:w.h,_w:w})), verb:'Choose',
+    note:'Picking a weapon fills in its stats and works out its attack bonus (with −4 if you lack the proficiency feat for its group, and +1 for a matching Weapon Focus). You can still edit any field afterwards.',
+    onPick:it=>{ const w=it._w; const rng=/\d$/.test(w.rng)?w.rng+' ft.':w.rng;
+      c.weapons[i]=Object.assign({},{name:w.n,cat:w.cat,h:w.h,dmg:w.dmg,crit:w.crit,range:rng,weight:w.wt,type:w.dt,size:w.sz,
+        props:[w.burst?'burst '+w.burst:'',w.ref?'Reflex DC '+w.ref:'',w.res&&w.res!=='—'?'restriction '+w.res:''].filter(Boolean).join(', '),
+        k:w.cat==='Explosives'||(/\d/.test(w.rng)&&/bow|blowgun|shuriken|needle|throwing|crossbow|spear/i.test(w.n))?'ranged':'melee', am:(c.weapons[i]||{}).am||0});
+      closePicker(); }, onClose:()=>{ drawSheet(); persist(); }});
+}
+function pickArmor(){ const c=SH.c;
+  openPicker({title:'Choose armor', items:BD.eq.a.map(a=>({n:a.n,key:a.n,s:a.s||'',facts:eqFacts(a,AKEYS),cats:[a.cat+' armor'],tags:[a.type],src:a.src,h:a.h,_a:a})), verb:'Wear',
+    note:'Armor fills in your Defense equipment bonus, Max Dex, armor penalty and speed. Without the Armor Proficiency feat for its weight you get the smaller nonproficient bonus; the sheet switches automatically when you add the feat.',
+    onPick:it=>{ const a=it._a; c.armor={name:a.n,cat:a.cat,h:a.h,bon:n0(a.bon),np:n0(a.np),type:a.cat+' / '+a.type,equip:n0(a.bon),pen:n0(a.pen),maxdex:n0(a.maxdex),speed:a.spd,weight:a.wt,size:'',props:a.res&&a.res!=='—'?'restriction '+a.res:''};
+      closePicker(); }, onClose:()=>{ drawSheet(); persist(); }});
+}
+function pickGear(){ const c=SH.c;
+  openPicker({title:'Browse gear', items:[...BD.eq.g.map(g=>({n:g.n,key:g.n,s:g.s||'',facts:eqFacts(g,GKEYS),cats:[g.cat],h:g.h,_g:g})),
+      ...BD.eq.w.filter(w=>w.cat==='Explosives').map(w=>({n:w.n,key:w.n,s:w.s||'',facts:eqFacts(w,WKEYS),cats:['Explosives'],h:w.h,_g:w}))], repeat:true,
+    note:'Each item is added to your gear list with its weight. Add the same item again for more of it.',
+    onPick:it=>{ const g=it._g; c.gear.push({item:g.n,wt:g.wt&&/\d/.test(g.wt)?g.wt:'',h:g.h}); }, onClose:()=>{ drawSheet(); persist(); }});
 }
 // one-line summary of a chosen feat, occupation or race (for the sheets)
 function featSum(f){ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; return m&&m.s?`<small class="fsum">${esc(m.s)}</small>`:''; }

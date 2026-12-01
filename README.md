@@ -61,3 +61,10 @@ Each page and technique carries its source book; the sidebar has a book filter.
 - Talents that change numbers are added to the sheet automatically: the Taijutsu, Ninjutsu, Chakra Control and Genjutsu trees, Endurance, Healing Knack, Skill Emphasis and Savant. The rest go in the "add these yourself" list.
 - Every class lists its abilities up to your current level, with links to their rules. Data comes from `builder_data.py` (`tal` and `ab` on each class).
 - The checklist flags talents you still need to choose, unmet prerequisites, and duplicate talents.
+
+### Equipment from the wiki
+- `builder_data.py` reads the Equipment chapter's tables into `builder.json` under `eq`: 70 weapons and explosives (`w`), 17 armors including the New Armor supplement (`a`), and 107 pieces of gear, ammunition and shinobi drugs (`g`). Each item links to its rules where the book describes it.
+- Character sheet:
+  - Each weapon slot has a "Choose weapon…" button that fills in its stats and works out the attack bonus: melee or ranged, −4 without the group's proficiency feat, +1 for a matching Weapon Focus, and the armor penalty when not proficient with your armor. It also notes the Str bonus to damage.
+  - "Choose armor…" fills in the armor fields. The Defense equipment bonus is then calculated, using the nonproficient bonus without Armor Proficiency.
+  - "Browse gear…" adds items with their weight, and the section shows the total weight carried.

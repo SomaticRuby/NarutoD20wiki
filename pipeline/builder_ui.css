@@ -76,3 +76,8 @@ output.fxb:empty{display:none}
 .sbox label .lhd{display:flex;align-items:center;gap:6px;min-height:20px;white-space:nowrap}
 .sbox label .lhd a.x{text-decoration:none;font-size:12px;line-height:1}
 .sbox label .lhd button.pkinl{margin:0}
+.whd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px;min-height:22px}
+.whd a.x{font-size:13px}
+.watk{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}.watk select{width:auto;font-size:12px;padding:1px 2px}.watk input.wt{width:46px}
+.grow .glink{text-decoration:none;align-self:center;margin-right:2px}
+.watk select{min-width:78px}

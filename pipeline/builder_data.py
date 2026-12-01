@@ -338,7 +338,91 @@ for c in classes:
     t, bl, p = section("#" + c["id"]); paras = [TX(b) for b in bl if b["t"] == "p"]
     c["s"] = short(next((x for x in paras if len(x) > 60 and not re.match(r"^[A-Z][\w ()/'-]{1,40}:", x)), ""), 220)
 
-out = {"skills": SK, "classes": classes, "occupations": occupations, "races": races, "feats": FT}
+# ---- equipment: weapons, armor, explosives, gear and drugs from the Equipment chapter's tables
+def cells(r): return ["".join(x[1] for x in c).strip() for c in r["c"]]
+def clink(r): return next((x[2] for x in (r["c"][0] if r["c"] else []) if len(x) > 2), "")
+def eslug(t): return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", t.lower())).strip("-")
+def clean(n): return re.sub(r"\s*[¹²³*]+", "", n).strip()
+def anchor(pages, name):
+    base = eslug(re.sub(r"\(.*?\)", "", clean(name)))
+    if not base: return ""
+    for pid in pages:
+        ids = [b["id"] for b in BYID[pid]["b"] if b.get("id")]
+        for cand in (base, base.rstrip("s"), "-".join(reversed(base.split("-")))):
+            for i in ids:
+                if i == pid + "--" + cand: return "#" + i
+        for i in ids:
+            suf = i.split("--", 1)[-1]
+            if len(base) > 4 and (suf.startswith(base[:max(6, len(base) - 2)]) or base.startswith(suf) and len(suf) > 5): return "#" + i
+    return ""
+def asum(h):
+    if not h: return ""
+    t, bl, p = section(h)
+    b = next((b for b in (BYID[h[1:].split("--")[0]]["b"] if h[1:].split("--")[0] in BYID else []) if b.get("id") == h[1:]), None)
+    txt = TX(b) if b and b["t"] == "p" else next((TX(x) for x in bl if x["t"] == "p"), "")
+    txt = re.sub(r"^[A-Z][\w ,'()/-]{1,50}:\s*", "", txt)
+    return short(txt, 200)
+def tab(pid, idx): return BYID[pid]["b"][idx]["rows"]
+EQ = {"w": [], "a": [], "g": []}
+def nd(x): return "" if x in ("—", "-", "") else x
+# weapons
+cat = None
+for r in tab("weapons", 16)[1:]:
+    c = cells(r)
+    if r["h"]:
+        cat = re.sub(r"\s*\(.*", "", c[0]); continue
+    if not cat or cat == "Enhancement Seals" or c[1] in ("—",) and c[2] == "—" and not re.search(r"\d", c[4]): 
+        if cat and cat != "Enhancement Seals":   # ammunition rows: gear
+            if not any(g["n"] == clean(c[0]) for g in EQ["g"]):
+                EQ["g"].append({"n": clean(c[0]), "cat": "Ammunition", "sz": nd(c[6]), "wt": nd(c[5]), "dc": nd(c[7]), "res": nd(c[8]), "h": "#weapons", "s": ""})
+        continue
+    h = clink(r) or anchor(["weapon-descriptions"], c[0].replace("gantlet", "gauntlet"))
+    EQ["w"].append({"n": clean(c[0]), "cat": cat, "dmg": c[1], "crit": c[2], "dt": nd(c[3]), "rng": nd(c[4]), "wt": nd(c[5]), "sz": nd(c[6]),
+                    "dc": nd(c[7]), "res": nd(c[8]), "h": h, "s": asum(h)})
+# explosives (thrown or placed): weapons list, category Explosives
+grp = None
+for r in tab("explosives", 10)[1:]:
+    c = cells(r)
+    if r["h"]: grp = c[0]; continue
+    n = clean(c[0])
+    if grp == "Paper Bombs" and n in ("Lesser", "Superior", "Greater"): n = "Paper bomb, " + n.lower()
+    if n in ("High-powered", "Poisoned"): n = "Smoke bomb, " + n.lower()
+    h = clink(r) or anchor(["explosives"], n.replace("Paper bomb, ", "paper bomb ").split(",")[0] if "Paper" in n else (n.split(", ")[1] + " smoke bomb" if "Smoke bomb, " in n else n))
+    EQ["w"].append({"n": n, "cat": "Explosives", "dmg": c[1], "crit": "", "dt": nd(c[2]), "rng": nd(c[5]), "wt": nd(c[6]), "sz": nd(c[7]),
+                    "dc": nd(c[8]), "res": nd(c[9]), "burst": nd(c[3]), "ref": nd(c[4]), "h": h, "s": asum(h)})
+# armor
+def addarmor(rows, pid, src):
+    cat = None
+    for r in rows[1:]:
+        c = cells(r)
+        if r["h"] or not any(c[1:]): cat = c[0].title().replace(" Armor", "") if c[0] != "Enhancement Seals" else None; continue
+        if not cat: continue
+        dc, res = (c[8], c[9]) if len(c) > 9 else (re.sub(r"\s*\(.*", "", c[8]), (re.search(r"\((.*)\)", c[8]) or [None, ""])[1])
+        h = clink(r) or anchor([pid], c[0]) or ("#" + pid)
+        EQ["a"].append({"n": clean(c[0]), "cat": cat, "type": c[1], "bon": c[2], "np": c[3], "maxdex": c[4], "pen": c[5].replace("–", "-"),
+                        "spd": re.sub(r"\D", "", c[6]), "wt": nd(c[7]), "dc": nd(dc), "res": nd(res), "h": h, "s": asum(h) if h != "#" + pid else "", "src": src})
+addarmor(tab("armors", 11), "armors", "")
+addarmor(tab("new-armor", 1), "new-armor", "New Armor")
+# gear and drugs: a row with empty cells is a parent; the unlinked rows under it are its sizes or grades
+def addgear(rows, pid_pages, statcols, fallback_cat=None):
+    cat, parent = fallback_cat, None
+    for r in rows[1:]:
+        c = cells(r)
+        if r["h"]: cat = c[0]; parent = None; continue
+        lk = clink(r)
+        if not any(c[1:]): parent = (clean(c[0]), lk or anchor(pid_pages, c[0])); continue
+        if lk or c[0] in ("Sealed Item",): parent = None
+        n = clean(c[0]); h = lk
+        if parent and not lk: n = parent[0] + " (" + n + ")"; h = parent[1]
+        h = h or anchor(pid_pages, n)
+        it = {"n": n, "cat": cat, "h": h, "s": asum(h)}
+        it.update({k: nd(c[i]) for k, i in statcols.items()})
+        EQ["g"].append(it)
+addgear(tab("general-equipment", 8), ["books-and-references", "containers", "clothing", "ninja-tools", "accessories", "services"], {"sz": 1, "wt": 2, "dc": 3, "res": 4})
+addgear(tab("shinobi-drugs", 2), ["shinobi-drugs"], {"dc": 1, "res": 2}, "Shinobi Drugs")
+for k in EQ: print("equipment", k, len(EQ[k]), "linked", sum(1 for x in EQ[k] if x.get("h")))
+
+out = {"skills": SK, "classes": classes, "occupations": occupations, "races": races, "feats": FT, "eq": EQ}
 json.dump(out, open("/home/claude/site/builder.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print("builder data:", len(SK), "skills (no link:", missing, ") |", len(classes), "classes,",
       sum("t" in c for c in classes), "with tables |", len(occupations), "occupations |", len(races), "races |", len(FT), "feats")

@@ -105,6 +105,29 @@ function talCheck(cl,pre,chosen){ // chosen: talents already taken in this class
     else out.push({t,ok:null}); }
   return out; }
 function skillLabels(c,filter){ return [...new Set(c.skills.filter(s=>!filter||filter(s.n)).map(s=>s.n+(s.sub?` (${s.sub})`:'')))]; }
+// ---- equipment chosen from the wiki's tables
+const allFeats=c=>[...c.feats,...bonusFeats(c).map(x=>x[0])].map(f=>f.toLowerCase().trim());
+const hasFeat=(c,re)=>allFeats(c).some(f=>re.test(f));
+function weaponProf(c,w){ // true, false, or null when the sheet can't tell
+  const cat=(w.cat||'').toLowerCase();
+  if(cat.startsWith('ninja')) return hasFeat(c,/^nin weapons? proficiency/);
+  if(cat.startsWith('archaic')) return /non-proficient/i.test(w.name||'')?true:hasFeat(c,/^archaic weapons? proficiency/);
+  if(cat.startsWith('simple')) return hasFeat(c,/^simple weapons? proficiency/);
+  if(cat.startsWith('exotic')) return w.range&&/shuriken/i.test(w.name)?null:hasFeat(c,/^exotic melee weapons? proficiency/);
+  return null; }
+function armorProf(c,a){ const cat=(a.cat||'').toLowerCase(); if(!cat) return null;
+  const fs=allFeats(c).filter(f=>f.startsWith('armor proficiency')); if(!fs.length) return false;
+  return fs.some(f=>!/\(/.test(f)||f.includes(cat)); }
+const wbase=n=>(n||'').toLowerCase().replace(/\s*\(.*?\)/g,'').replace(/,.*$/,'').trim();
+const STR_RANGED_NO=/bow|crossbow|blowgun|hankyuu|daikyuu/i;
+function weaponCalc(c,D,w){ if(!w.cat) return null; const r={k:w.k||'melee'}, parts=[];
+  r.base=r.k==='ranged'?D.ranged:D.melee; const p=weaponProf(c,w); r.prof=p;
+  let tot=r.base; if(p===false){ tot-=4; parts.push('−4 not proficient'); }
+  const nb=wbase(w.name); if(nb&&allFeats(c).some(f=>{ const m=f.match(/^weapon focus \((.+)\)$/); return m&&(nb.startsWith(wbase(m[1]))||wbase(m[1]).startsWith(nb)); })){ tot+=1; parts.push('+1 Weapon Focus'); }
+  if(D.armorNP&&D.armorNP<0){ tot+=D.armorNP; parts.push(`${D.armorNP} armor (not proficient)`); }
+  tot+=n0(w.am); r.tot=tot; r.parts=parts;
+  r.str=(r.k==='melee'||(r.k==='ranged'&&w.range&&!STR_RANGED_NO.test(w.name||'')&&w.cat!=='Explosives'))?D.mods.str:null;
+  return r; }
 function featFx(c){
   const fx={sv:{fort:[],ref:[],will:[]},init:[],speed:[],chakra:[],reserve:[],rep:[],sk:{},dc:{},learn:{},hand:[]};
   const add=(arr,amt,f)=>arr.push([amt,f]);
@@ -153,8 +176,10 @@ function calc(c){
   D.reserve=2*L+n0(c.chakra.resMisc)+(L?S(FX.reserve):0);
   const maxdex=c.armor.maxdex===''||c.armor.maxdex==null?null:n0(c.armor.maxdex);
   D.dexDef=maxdex==null?M('dex'):Math.min(M('dex'),maxdex);
-  D.def=10+D.cdef+n0(c.def.equip)+D.dexDef+D.size+D.nat+n0(c.def.misc1)+n0(c.def.misc2);
-  D.touch=D.def-n0(c.def.equip)-D.nat;
+  { const ap=c.armor&&c.armor.cat?armorProf(c,c.armor):null; D.armorP=ap; D.armorNP=ap===false?Math.min(0,n0(c.armor.pen)):0; }
+  D.armorAuto=!!(c.armor&&c.armor.cat&&c.armor.bon!=null); D.equip=D.armorAuto?(D.armorP===false?n0(c.armor.np):n0(c.armor.bon)):n0(c.def.equip);
+  D.def=10+D.cdef+D.equip+D.dexDef+D.size+D.nat+n0(c.def.misc1)+n0(c.def.misc2);
+  D.touch=D.def-D.equip-D.nat;
   D.flat=D.def-Math.max(0,D.dexDef);
   D.init=M('dex')+n0(c.initMisc)+S(FX.init);
   for(const k of c.classes){ const cl=BD.cls[k.c]; if(!cl||!cl.ab) continue; let best=0;
@@ -164,6 +189,8 @@ function calc(c){
   D.speedBase=(RACE&&RACE.spd)||30; D.speed=D.speedBase+S(FX.speed)+n0(c.speedMisc);
   D.saves={fort:D.fort+M('con')+n0(c.saves.fort)+S(FX.sv.fort),ref:D.ref+M('dex')+n0(c.saves.ref)+S(FX.sv.ref),will:D.will+M('wis')+n0(c.saves.will)+S(FX.sv.will)};
   D.melee=D.bab+M('str')+D.size+n0(c.atk.melee); D.ranged=D.bab+M('dex')+D.size+n0(c.atk.ranged);
+  D.mods={str:M('str')};
+  D.wpn=c.weapons.map(w=>weaponCalc(c,D,w));
   D.featGen=D.level?1+Math.floor(D.level/3):0; D.featCls=D.featCls||0; D.talents=D.talents||0;
   D.repTot=D.rep+n0(c.repMisc)+S(FX.rep);
   D.maxR=L+3; D.maxX=(L+3)/2;
@@ -295,6 +322,8 @@ function checklist(c,D){
       const seen=new Set(); mine.forEach(t=>{ if(seen.has(t.n)) add('warn',`${esc(t.n)} is chosen twice.`); seen.add(t.n); });
       mine.forEach((t,i)=>{ const d=cl.tal.find(x=>x.n===t.n); if(!d) return; const bad=talCheck(cl,d.pre,mine.filter((_,j)=>j!==i).map(x=>cl.tal.find(y=>y.n===x.n)).filter(Boolean)).filter(x=>x.ok===false).map(x=>x.t);
         if(bad.length) add('warn',`${esc(t.n)} needs ${esc(bad.join(', '))}.`); if(talNeedsSkill(t)&&!t.x) add('todo',`Choose the skill for ${esc(t.n)}.`); }); }
+    if(D.armorP===false) add('warn',`You aren't proficient with ${esc(c.armor.cat.toLowerCase())} armor: its smaller nonproficient bonus is used and its armor penalty applies to your attacks. Take the Armor Proficiency (${esc(c.armor.cat.toLowerCase())}) feat.`);
+    c.weapons.forEach((w,i)=>{ const r=D.wpn[i]; if(r&&r.prof===false) add('info',`You aren't proficient with ${esc(w.name)} (${esc(w.cat)}): −4 to attack is included.`); });
     if(c.tal.some(t=>!c.classes.some(k=>k.c===t.c))) add('warn','Some talents belong to a class you no longer have; remove them.');
     const left=D.sp-D.spent; if(left>0) add('todo',`Spend ${left} more skill point${left>1?'s':''}.`); else if(left<0) add('warn',`You've spent ${-left} skill point${left<-1?'s':''} too many.`);
     const over=c.skills.filter((s,i)=>D.sk[i].over).map(s=>s.n+(s.sub?` (${s.sub})`:'')); if(over.length) add('warn',`Too many ranks in ${esc(over.join(', '))}: the most is ${D.maxR} for class skills and ${D.maxX} for others.`);
@@ -324,13 +353,13 @@ function sheetHTML(){
     return `<tr data-i="${i}"><td class="cs">${ro?`<span data-o="sk.${i}.cls"></span>`:`<input type="checkbox" data-cs="${i}" title="Class skill (ticked automatically from your classes; click to override)">`}</td>
       <td class="sn">${lab(esc(s.n),meta.h)}${meta.tr?'<span class="tr" title="Trained only: needs at least 1 rank">●</span>':''}${meta.arm?'<span class="tr" title="Armor penalty applies">*</span>':''}${meta.sub?` (${inp(`skills.${i}.sub`,s.sub,{cls:'subin',ph:'specialty'})})${ro?'':` <button class="cmini" data-addsk="${i}" title="Add another ${esc(s.n)} row">+</button>`}`:''}</td>
       <td class="ab">${meta.ab}</td><td>${out(`sk.${i}.tot`,'big')}${out(`sk.${i}.fx`,'fxb')}</td><td>${inp(`skills.${i}.r`,s.r,{num:1})}</td><td>${out(`sk.${i}.am`)}</td><td>${inp(`skills.${i}.m`,s.m,{num:1})}</td></tr>`; }).join('');
-  const wpn=(w,i)=>`<div class="wpn"><div class="g6">${[['name','Weapon','w2'],['atk','Total attack bonus'],['dmg','Damage'],['crit','Critical'],['range','Range'],['weight','Weight'],['type','Type'],['size','Size'],['props','Special properties','w2']].map(([f,l,cl])=>`<label${cl?` class="${cl}"`:''}>${l}${inp(`weapons.${i}.${f}`,w[f])}</label>`).join('')}</div></div>`;
+  const wpn=(w,i)=>`<div class="wpn"><div class="whd">${w.h?`<a class="x" href="${w.h}">${esc(w.name)} rules ↗</a>`:''}${w.cat?`<span class="pkcat">${esc(w.cat)}</span>`:''}${ro?'':`<button class="cmini" data-pick="weapon:${i}">${w.name?'Change':'Choose'} weapon…</button>${c.weapons.length>1?` <button class="cmini" data-rmwpn="${i}">Remove</button>`:''}`}</div><div class="g6">${[['name','Weapon','w2'],['atk','Total attack bonus'],['dmg','Damage'],['crit','Critical'],['range','Range'],['weight','Weight'],['type','Type'],['size','Size'],['props','Special properties','w2']].map(([f,l,cl])=>`<label${cl?` class="${cl}"`:''}>${l}${f==='atk'&&w.cat?`<span class="watk">${out(`wa.${i}`,'big')} ${ro?esc(w.k||'melee'):`<select data-k="weapons.${i}.k"><option value="melee"${w.k!=='ranged'?' selected':''}>melee</option><option value="ranged"${w.k==='ranged'?' selected':''}>ranged</option></select>`} + ${inp(`weapons.${i}.am`,w.am,{num:1,cls:'wt'})}<small>misc</small></span>${out(`wn.${i}`,'fxb')}`:inp(`weapons.${i}.${f}`,w[f])}${f==='dmg'&&w.cat?out(`wd.${i}`,'fxb'):''}</label>`).join('')}</div></div>`;
   const ar=c.armor;
   const featList=c.feats.map((f,i)=>{ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; return `<li>${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)}${ro?'':` <button class="cmini" data-rmfeat="${i}">×</button>`}${featSum(f)}</li>`; }).join('');
   const techRows=c.techs.map((x,i)=>{ const t=techOf(x.id); const f=t?t.fields||{}:{};
     return `<tr><td>${t?`<a class="x" href="#${t.id}">${esc(t.romaji)}</a><small>${esc(t.english||'')}</small>`:esc(x.id)}</td><td>${t?esc(t.category):''}</td><td>${t?esc(f.Rank||t.rank):''}</td><td>${esc(f['Chakra Cost']||'')}</td><td>${esc(f.Time||'')}</td><td>${esc(f['Perform requirements']||'')}</td>
       <td>${ro?esc(['—','1','2','3','4','5'][n0(x.m)]):`<select data-k="techs.${i}.m">${[0,1,2,3,4,5].map(m=>`<option value="${m}"${n0(x.m)===m?' selected':''}>${m?m+(m===5?' (mastered)':''):'—'}</option>`).join('')}</select>`}</td>${ro?'':`<td><button class="cmini" data-rmtech="${i}">×</button></td>`}</tr>`; }).join('');
-  const gear=c.gear.map((g,i)=>`<div class="grow">${inp(`gear.${i}.item`,g.item,{ph:'Item'})}${inp(`gear.${i}.wt`,g.wt,{ph:'Wt.',cls:'wt'})}${ro?'':`<button class="cmini" data-rmgear="${i}">×</button>`}</div>`).join('');
+  const gear=c.gear.map((g,i)=>`<div class="grow">${g.h?`<a class="x glink" href="${g.h}" title="Read the rules">↗</a>`:''}${inp(`gear.${i}.item`,g.item,{ph:'Item'})}${inp(`gear.${i}.wt`,g.wt,{ph:'Wt.',cls:'wt'})}${ro?'':`<button class="cmini" data-rmgear="${i}">×</button>`}</div>`).join('');
   const occ=BD.occupations.find(o=>o.n.toLowerCase()===(c.occupation||'').toLowerCase()), race=BD.races.find(o=>o.n.toLowerCase()===(c.race||'').toLowerCase());
   return `${ro?'':`<section class="sbox ckbox"><h4>Checklist <span class="muted small">what's left to do</span></h4><div data-ck></div></section>`}
   <datalist id="dlOcc">${BD.occupations.map(o=>`<option value="${esc(o.n)}">`).join('')}</datalist>
@@ -353,7 +382,7 @@ function sheetHTML(){
     <p class="muted small"><a class="x" href="#chakra">Chakra</a>: pool = 2 per level, doubled at 1st level, + Con modifier × level; reserve = 2 per level.</p></section>
   </div>
   <section class="sbox"><h4>Defense, initiative and attacks</h4>
-    <div class="eq"><b>Defense</b> ${out('def','big')} = 10 + ${out('cdef')}<small>class</small> + ${inp('def.equip',c.def.equip,{num:1})}<small>equipment</small> + ${out('dexdef')}<small>Dex</small> + ${out('szr')}<small>size</small> + ${out('natr')}<small>natural</small> + ${inp('size',c.size,{num:1})}<small>other size</small> + ${inp('def.misc1',c.def.misc1,{num:1})}<small>misc</small> + ${inp('def.misc2',c.def.misc2,{num:1})}<small>misc</small></div>
+    <div class="eq"><b>Defense</b> ${out('def','big')} = 10 + ${out('cdef')}<small>class</small> + ${c.armor&&c.armor.cat&&c.armor.bon!=null?`${out('equip')}<small>equipment (${esc(c.armor.name)})</small>`:`${inp('def.equip',c.def.equip,{num:1})}<small>equipment</small>`} + ${out('dexdef')}<small>Dex</small> + ${out('szr')}<small>size</small> + ${out('natr')}<small>natural</small> + ${inp('size',c.size,{num:1})}<small>other size</small> + ${inp('def.misc1',c.def.misc1,{num:1})}<small>misc</small> + ${inp('def.misc2',c.def.misc2,{num:1})}<small>misc</small></div>
     <div class="eq"><b>Touch</b> ${out('touch','big')}<small>no equipment or natural armor</small> &nbsp;&nbsp; <b>Flat-footed</b> ${out('flat','big')}<small>no Dex bonus</small></div>
     <div class="eq"><b>Initiative</b> ${out('init','big')}${out('fx.init','fxb')} = ${out('m.dex')}<small>Dex</small> + ${inp('initMisc',c.initMisc,{num:1})}<small>misc</small> &nbsp; <b>Base attack</b> ${out('bab','big')} &nbsp; </div>
     <div class="eq"><b>Speed</b> ${out('speed','big')}<small>ft.</small>${out('fx.speed','fxb')} = ${out('spdb')}<small>base (race)</small> + ${inp('speedMisc',c.speedMisc,{num:1})}<small>misc</small></div>
@@ -365,8 +394,8 @@ function sheetHTML(){
     <div class="tw"><table class="st skills"><tr><th title="Class skill">Class</th><th>Skill</th><th>Key</th><th>Total</th><th>Ranks</th><th>Ability</th><th>Misc</th></tr>${skillRows}</table></div>
     <p class="muted small">● trained only (needs 1 rank). * armor penalty applies. A class skill costs 1 skill point per rank (max ${'<output data-o="maxr"></output>'}); any other costs 2 points per rank (max <output data-o="maxx"></output>). See <a class="x" href="#chapter-skills">Skills</a>.</p></section>
   <section class="sbox"><h4>Weapons and armor</h4>${c.weapons.map(wpn).join('')}${ro?'':'<button class="cmini" id="addWpn">+ Add a weapon</button>'}
-    <div class="wpn"><div class="g6">${[['name','Armor','w2'],['type','Type'],['equip','Equipment bonus'],['pen','Armor penalty'],['maxdex','Max Dex'],['speed','Speed'],['weight','Weight'],['size','Size'],['props','Special properties','w2']].map(([f,l,cl])=>`<label${cl?` class="${cl}"`:''}>${l}${inp('armor.'+f,ar[f],{num:['pen','maxdex'].includes(f)})}</label>`).join('')}</div>
-    <p class="muted small">Copy the armor's equipment bonus into Defense above. Max Dex caps the Dexterity bonus to Defense; the armor penalty is applied to skills marked *.</p></div></section>
+    <div class="wpn"><div class="whd">${ar.h?`<a class="x" href="${ar.h}">${esc(ar.name)} rules ↗</a>`:''}${ar.cat?`<span class="pkcat">${esc(ar.cat)} armor</span>`:''}${ro?'':`<button class="cmini" data-pick="armor:0">${ar.name?'Change':'Choose'} armor…</button>${ar.name?' <button class="cmini" data-rmarmor="1">Take off</button>':''}`}</div><div class="g6">${[['name','Armor','w2'],['type','Type'],['equip','Equipment bonus'],['pen','Armor penalty'],['maxdex','Max Dex'],['speed','Speed'],['weight','Weight'],['size','Size'],['props','Special properties','w2']].map(([f,l,cl])=>`<label${cl?` class="${cl}"`:''}>${l}${inp('armor.'+f,ar[f],{num:['pen','maxdex'].includes(f)})}</label>`).join('')}</div>
+    <p class="muted small">Choosing armor fills in its equipment bonus under Defense (the nonproficient bonus if you lack the Armor Proficiency feat). Max Dex caps the Dexterity bonus to Defense; the armor penalty applies to skills marked * and, without proficiency, to attack rolls. A weapon chosen from the list works out its own attack bonus.</p></div></section>
   <section class="sbox"><h4>Feats, talents and special abilities</h4>
     <ul class="flist">${featList||(bonusFeats(c).length?'':'<li class="muted">No feats yet.</li>')}${bonusFeats(c).map(([f,w])=>{ const m=BD.ft[f.toLowerCase()]||BD.ft[f.toLowerCase().replace(/\s*\(.*\)$/,'')]; return `<li class="bonusf">${m?`<a class="x" href="${m.h}">${esc(f)}</a>`:esc(f)} <span class="pkcat">bonus feat from ${w}</span>${featSum(f)}</li>`; }).join('')}</ul><div class="fxbox" data-fxlist></div>
     ${ro?'':`<datalist id="dlFeat">${BD.feats.map(f=>`<option value="${esc(f.n)}">`).join('')}</datalist><div class="addrow"><button class="cbtn pkopen-btn" data-pick="feat:char">Browse feats…</button><input id="featIn" list="dlFeat" placeholder="…or type a feat name"><button class="cmini" id="addFeat">Add</button></div>`}
@@ -381,7 +410,7 @@ function sheetHTML(){
     <p class="muted small">Learn check = 1d20 + character level + the type's ability modifier (<a class="x" href="#learning-and-performing-techniques">Learning and Performing Techniques</a>). A technique's save DC = 10 + its rank + the save DC modifier.</p>
     <div class="g3"><label>Technique failure: mobility %${inp('fail.mob',c.fail.mob,{num:1})}</label><label>Concentration %${inp('fail.conc',c.fail.conc,{num:1})}</label><label>Hand/half seals %${inp('fail.seals',c.fail.seals,{num:1})}</label></div></section>
   <div class="scols">
-  <section class="sbox"><h4>Gear</h4>${gear}${ro?'':'<button class="cmini" id="addGear">+ Add an item</button>'}<label>Carrying capacity / loads${inp('load',c.load)}</label></section>
+  <section class="sbox"><h4>Gear</h4>${gear}${ro?'':'<button class="cbtn" data-pick="gear:0">Browse gear…</button> <button class="cmini" id="addGear">+ Add your own item</button>'}<p class="small">Total carried: <output data-o="carry"></output> lb. <span class="muted">(weapons, armor and gear with a weight)</span></p><label>Carrying capacity / loads${inp('load',c.load)}</label></section>
   <section class="sbox"><h4>Allegiances, languages and notes</h4><label>Allegiances${inp('allegiances',c.allegiances,{area:1,rows:2})}</label><label>Languages${inp('languages',c.languages,{area:1,rows:2})}</label><label>Notes${inp('notes',c.notes,{area:1,rows:5})}</label></section>
   </div>`;
 }
@@ -392,7 +421,11 @@ function refresh(){ // recompute every derived number on the sheet
   const cl0=BD.cls[(c.classes[0]||{}).c]; set('hphint',cl0&&cl0.hd?`1st level: ${cl0.hd} + Con modifier (${sgn(D.ab.con.e)}). Each later level: roll the class's Hit Die + Con modifier.`:'');
   set('def',D.def); set('cdef',sgn(D.cdef)); set('dexdef',sgn(D.dexDef)); set('touch',D.touch); set('flat',D.flat);
   set('init',sgn(D.init)); set('speed',D.speed); set('spdb',D.speedBase); set('bab',D.babStr); set('bab1',sgn(D.bab)); set('bab2',sgn(D.bab)); set('sz1',sgn(D.size)); set('sz2',sgn(D.size)); set('szr',sgn(D.sizeR)); set('natr',sgn(D.nat));
-  set('melee',sgn(D.melee)); set('ranged',sgn(D.ranged));
+  set('equip',sgn(D.equip)); set('melee',sgn(D.melee)); set('ranged',sgn(D.ranged));
+  D.wpn.forEach((r,i)=>{ if(!r) return; set('wa.'+i,sgn(r.tot)); set('wn.'+i,(r.parts.length?r.parts.join(', '):'')+(r.prof===null?(r.parts.length?'; ':'')+'check proficiency yourself':''));
+    set('wd.'+i,r.str?`${sgn(r.str)} Str to damage`:''); });
+  { const lb=v=>{ const m=String(v||'').replace(/,/g,'').match(/[\d.]+/); return m?parseFloat(m[0]):0; };
+    const tot=c.weapons.reduce((s,w)=>s+lb(w.weight),0)+lb(c.armor.weight)+c.gear.reduce((s,g)=>s+lb(g.wt)*(n0(g.q)||1),0); set('carry',Math.round(tot*10)/10); }
   for(const k of ['fort','ref','will']){ set('sv.'+k,sgn(D.saves[k])); set('bs.'+k,sgn(D[k])); set('sa.'+k,sgn(D.ab[{fort:'con',ref:'dex',will:'wis'}[k]].e)); }
   set('rep',sgn(D.repTot)); set('maxr',D.maxR); set('maxx',D.maxX);
   const left=D.sp-D.spent; set('sphint',`· skill points: ${D.spent} of ${D.sp} spent${left<0?` (${-left} over!)`:left?` (${left} left)`:''}`);
@@ -446,6 +479,8 @@ function openSheet(c,{ro=false,src='mine'}={}){
     if(b.id==='addClass') c.classes.push({c:'',lv:1});
     else if(d.rmclass!=null) c.classes.splice(+d.rmclass,1);
     else if(b.id==='addWpn') c.weapons.push({});
+    else if(d.rmwpn!=null) c.weapons.splice(+d.rmwpn,1);
+    else if(d.rmarmor!=null){ c.armor={}; }
     else if(b.id==='addGear') c.gear.push({});
     else if(d.rmgear!=null) c.gear.splice(+d.rmgear,1);
     else if(d.addsk!=null){ const s=c.skills[+d.addsk]; c.skills.splice(+d.addsk+1,0,{n:s.n,sub:'',r:'',m:''}); }
