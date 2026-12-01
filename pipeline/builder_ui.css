@@ -81,3 +81,6 @@ output.fxb:empty{display:none}
 .watk{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}.watk select{width:auto;font-size:12px;padding:1px 2px}.watk input.wt{width:46px}
 .grow .glink{text-decoration:none;align-self:center;margin-right:2px}
 .watk select{min-width:78px}
+.natbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.natbox h5{margin:2px 0 6px}
+.natrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.natrow select{width:auto;display:inline-block}
+.natinfo{margin:6px 0 4px;padding-left:18px}

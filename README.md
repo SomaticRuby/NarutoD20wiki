@@ -76,3 +76,6 @@ Link fix for "Perform check": `link_fixes.py` rule 5 points technique "Perform c
 
 ### Page splits
 `pipeline/split_pages.py` runs right after `export_site.py`. It moves a class the PDF printed straight after another one onto its own page. So far that's the Grand Scholar advanced class, which Portfolio of Prestige I prints on page 8 after the Berserker. The script renames the moved anchors and repoints any links to them.
+
+### Chakra natures (builder)
+The Chakra panel has a primary elemental affinity (prefilled from the race's Elemental Affinity) and toggles for other natures. It shows the affinity's Learn bonus, energy resistance and weakness by level from the Elemental Chakra Nature table, and the checklist flags elemental techniques (Katon, Suiton, Raiton, Doton, Fuuton, Hyouton, Mokuton) whose nature isn't marked.

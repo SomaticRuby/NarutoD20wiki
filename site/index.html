@@ -256,6 +256,9 @@ output.fxb:empty{display:none}
 .watk{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}.watk select{width:auto;font-size:12px;padding:1px 2px}.watk input.wt{width:46px}
 .grow .glink{text-decoration:none;align-self:center;margin-right:2px}
 .watk select{min-width:78px}
+.natbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.natbox h5{margin:2px 0 6px}
+.natrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.natrow select{width:auto;display:inline-block}
+.natinfo{margin:6px 0 4px;padding-left:18px}
 /*END-BUILDER-CSS*/
 /*NPC-CSS*/
 .npwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:18px;align-items:start}
@@ -1054,7 +1057,7 @@ function blankChar(){
   return {v:1,id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',player:'',campaign:'',xp:'',occupation:'',race:'',
     age:'',gender:'',height:'',weight:'',eyes:'',hair:'',skin:'',
     abil:Object.fromEntries(ABL.map(a=>[a,{s:10,t:''}])),classes:[{c:'strong-hero',lv:1}],
-    hp:{max:'',cur:''},chakra:{cur:'',misc:0,res:'',resMisc:0},def:{equip:0,misc1:0,misc2:0},size:0,initMisc:0,speedMisc:0,
+    hp:{max:'',cur:''},chakra:{cur:'',misc:0,res:'',resMisc:0},def:{equip:0,misc1:0,misc2:0},size:0,initMisc:0,speedMisc:0,nat:{p:'',s:[]},
     saves:{fort:0,ref:0,will:0},atk:{melee:0,ranged:0},repMisc:0,ap:'',wealth:'',
     weapons:[{},{},{}],armor:{},skills:[],feats:[],special:'',talents:'',techs:[],gear:[],load:'',allegiances:'',languages:'',notes:'',
     learnMisc:{},dcMisc:{},fail:{mob:'',conc:'',seals:''},occ:{n:'',sk:[],feat:''},rf:{n:'',feat:''},tal:[]};
@@ -1063,7 +1066,7 @@ function normChar(c){
   if(c&&c.speedMisc==null&&c.speed!=null&&n0(c.speed)&&n0(c.speed)!==30) c.speedMisc=n0(c.speed)-30;
   const b=blankChar(); c=Object.assign(b,c||{});
   for(const a of ABL) c.abil[a]=Object.assign({s:10,t:''},c.abil[a]||{});
-  for(const k of ['hp','chakra','def','saves','atk','armor','learnMisc','dcMisc','fail','occ','rf']) c[k]=Object.assign({},b[k],c[k]||{});
+  for(const k of ['hp','chakra','def','saves','atk','armor','learnMisc','dcMisc','fail','occ','rf','nat']) c[k]=Object.assign({},b[k],c[k]||{});
   if(!Array.isArray(c.occ.sk)) c.occ.sk=[];
   for(const k of ['weapons','classes','skills','feats','techs','gear','tal']) if(!Array.isArray(c[k])) c[k]=b[k];
   while(c.weapons.length<3) c.weapons.push({});
@@ -1106,9 +1109,28 @@ const FEAT_HAND={ // applied by hand: what to do
   'point blank shot':'+1 attack and damage within 30 feet only.', 'combat expertise':'Trade attack for Defense when you choose to.' };
 const raceOf=c=>BD.races.find(o=>o.n.toLowerCase()===(c.race||'').trim().toLowerCase())||null;
 const occOf=c=>BD.occupations.find(o=>o.n.toLowerCase()===(c.occupation||'').trim().toLowerCase())||null;
+// ---- elemental chakra natures (Chakra chapter, Elemental Chakra Nature)
+const NATURES={Earth:{sub:'doton',w:'Lightning',s:'Water',d:'Earth'},Fire:{sub:'katon',w:'Water',s:'Wind',d:'Fire'},Lightning:{sub:'raiton',w:'Wind',s:'Earth',d:'Electricity'},
+  Water:{sub:'suiton',w:'Earth',s:'Fire',d:'Water'},Wind:{sub:'fuuton',w:'Fire',s:'Lightning',d:'Wind'},Ice:{sub:'hyouton',sp:1,d:'Cold'},Wood:{sub:'mokuton',sp:1,d:'Wood'}};
+const NAT_SUB=Object.fromEntries(Object.entries(NATURES).map(([n,v])=>['subtype-'+v.sub,n]));
+const natLearn=L=>L>=21?5:L>=16?4:L>=11?3:L>=6?2:L>=1?1:0, natRes=L=>L>=20?15:L>=15?10:L>=10?5:0, natSec=L=>(L>=11)+(L>=16)+(L>=21);
+const natKnown=c=>new Set([c.nat.p,...(c.nat.s||[])].filter(Boolean));
+const raceAffinity=r=>{ const v=r&&(r.x||[]).find(([k])=>k==='Elemental Affinity'); const m=v&&v[1].match(/^(Earth|Fire|Lightning|Water|Wind)\b/); return m?m[1]:''; };
+function natureHTML(c,ro){ const L=calc(c).level, p=c.nat.p, N=NATURES[p], known=natKnown(c), ra=raceAffinity(raceOf(c));
+  const sub=n=>{ const v=NATURES[n]; return `<a class="x" href="#subtype-${v.sub}">${v.sub[0].toUpperCase()+v.sub.slice(1)}</a>`; };
+  let info='';
+  if(N){ const lb=natLearn(L), er=natRes(L);
+    info=`<li><b>${esc(p)} affinity:</b> +${lb} on Learn checks for ${sub(p)} techniques${N.s?` · ${er?`${esc(NATURES[N.s].d.toLowerCase())} resistance ${er}`:`${esc(NATURES[N.s].d.toLowerCase())} resistance from 10th level`}`:''}${N.w?` · −2 on saves against chakra-based ${esc(NATURES[N.w].d.toLowerCase())} attacks`:''}</li>`; }
+  const all=[...known]; if(all.length) info+=`<li><b>You can learn and perform:</b> ${all.map(sub).join(', ')} techniques.</li>`;
+  return `<div class="natbox"><h5>Chakra natures <span class="muted small">${esc(String(1+natSec(L)))} by your level: an affinity at 1st, more at 11th, 16th and 21st</span></h5>
+    <div class="natrow"><label class="small">Primary affinity ${ro?`<b>${esc(p||'—')}</b>`:`<select data-k="nat.p"><option value="">Choose…</option>${Object.keys(NATURES).map(n=>`<option${p===n?' selected':''}>${n}</option>`).join('')}</select>`}</label>
+    <span class="small">Other natures: ${Object.keys(NATURES).filter(n=>n!==p).map(n=>ro?(c.nat.s.includes(n)?`<span class="pkcat">${n}</span> `:''):`<button class="pkchip${c.nat.s.includes(n)?' on':''}" data-nat="${n}" aria-pressed="${c.nat.s.includes(n)}">${n}</button>`).join('')}</span></div>
+    ${ra?`<p class="small muted">Your race's affinity is ${esc(ra)}.</p>`:''}
+    ${info?`<ul class="small natinfo">${info}</ul>`:''}
+    <p class="muted small">See <a class="x" href="#chakra--elemental-chakra-nature">Elemental Chakra Nature</a>. Ice and Wood come only from special feats or bloodlines (Hyouton, Mokuton).</p></div>`; }
 function syncOrigin(c){ // a new race or occupation clears the choices made for the old one
   if(c.occ.n!==(c.occupation||'')) c.occ={n:c.occupation||'',sk:[],feat:''};
-  if(c.rf.n!==(c.race||'')) c.rf={n:c.race||'',feat:''}; }
+  if(c.rf.n!==(c.race||'')){ c.rf={n:c.race||'',feat:''}; const ra=raceAffinity(raceOf(c)); if(ra&&!c.nat.p) c.nat.p=ra; } }
 function bonusFeats(c){ // feats from race and occupation that don't count against your feat allowance
   const out=[], r=raceOf(c), o=occOf(c);
   for(const opts of (r&&r.bf)||[]){ const f=opts.length===1?opts[0]:(opts.includes(c.rf.feat)?c.rf.feat:''); if(f) out.push([f,'race']); }
@@ -1377,6 +1399,13 @@ function checklist(c,D){
     const gen=new Set([...c.feats,...bonusFeats(c).map(x=>x[0])].map(f=>(f.match(/^Genius Ninja \((.+)\)$/i)||[])[1]).filter(Boolean).map(x=>x.toLowerCase()));
     for(const x of c.techs){ const t=techOf(x.id); if(!t) continue; const rk=parseInt(t.rank)||0, lim=L+(gen.has((t.category||'').toLowerCase())?1:0);
       if(rk>lim) add('warn',`${esc(t.romaji)} is rank ${rk}; you can learn techniques up to rank ${lim} at your level.`); }
+    { const ra=raceAffinity(r), known=natKnown(c), sec=(c.nat.s||[]).length, allow=natSec(L);
+      if(!c.nat.p) add('todo',`Choose your elemental affinity (your primary chakra nature)${ra?`: your race gives ${esc(ra)}`:''}.`);
+      else if(ra&&c.nat.p!==ra) add('warn',`${esc(r.n)} has the ${esc(ra)} affinity, but your primary affinity is ${esc(c.nat.p)}.`);
+      if(sec>allow) add('info',`You've marked ${sec} other nature${sec>1?'s':''}; your level gives ${allow} (at 11th, 16th and 21st level). Fine if a feat, bloodline or class ability gave ${sec-allow>1?'them':'it'}.`);
+      else if(sec<allow) add('todo',`Choose ${allow-sec} more chakra nature${allow-sec>1?'s':''} (gained at 11th, 16th and 21st level).`);
+      for(const x of c.techs){ const t=techOf(x.id); if(!t) continue; const need=(t.sub||[]).map(s=>NAT_SUB[s]).filter(Boolean);
+        if(need.length&&!need.some(n=>known.has(n))) add('warn',`${esc(t.romaji)} needs the ${esc(need.join(' or ').toLowerCase())} chakra nature to learn and perform.`); } }
     if(r&&r.la) add('info',`${esc(r.n)} has a level adjustment of +${r.la}: you need experience as if you were ${r.la} level${r.la>1?'s':''} higher.`);
     if(D.sizeR&&n0(c.size)===D.sizeR) add('warn',`Your race's size modifier is now added for you; set “other size” under Defense back to 0 so it isn't counted twice.`); }
   else add('todo','Pick a class and level.');
@@ -1422,7 +1451,8 @@ function sheetHTML(){
     <label>Hit points (total)${inp('hp.max',c.hp.max,{num:1})}</label><label>Current HP${inp('hp.cur',c.hp.cur,{num:1})}</label><span class="hint" data-o="hphint"></span>
     <label>Chakra pool ${out('chakra','big')}${out('fx.chakra','fxb')}</label><label>Current chakra${inp('chakra.cur',c.chakra.cur,{num:1})}</label><label>Bonus chakra${inp('chakra.misc',c.chakra.misc,{num:1})}</label>
     <label>Chakra reserve ${out('reserve','big')}${out('fx.reserve','fxb')}</label><label>Current reserve${inp('chakra.res',c.chakra.res,{num:1})}</label><label>Bonus reserve${inp('chakra.resMisc',c.chakra.resMisc,{num:1})}</label></div>
-    <p class="muted small"><a class="x" href="#chakra">Chakra</a>: pool = 2 per level, doubled at 1st level, + Con modifier × level; reserve = 2 per level.</p></section>
+    <p class="muted small"><a class="x" href="#chakra">Chakra</a>: pool = 2 per level, doubled at 1st level, + Con modifier × level; reserve = 2 per level.</p>
+    ${natureHTML(c,ro)}</section>
   </div>
   <section class="sbox"><h4>Defense, initiative and attacks</h4>
     <div class="eq"><b>Defense</b> ${out('def','big')} = 10 + ${out('cdef')}<small>class</small> + ${c.armor&&c.armor.cat&&c.armor.bon!=null?`${out('equip')}<small>equipment (${esc(c.armor.name)})</small>`:`${inp('def.equip',c.def.equip,{num:1})}<small>equipment</small>`} + ${out('dexdef')}<small>Dex</small> + ${out('szr')}<small>size</small> + ${out('natr')}<small>natural</small> + ${inp('size',c.size,{num:1})}<small>other size</small> + ${inp('def.misc1',c.def.misc1,{num:1})}<small>misc</small> + ${inp('def.misc2',c.def.misc2,{num:1})}<small>misc</small></div>
@@ -1530,6 +1560,7 @@ function openSheet(c,{ro=false,src='mine'}={}){
     else if(b.id==='addFeat'){ const f=$('#featIn').value.trim(); if(!f) return; const m=BD.ft[f.toLowerCase()]; c.feats.push(m?m.n:f); }
     else if(d.rmfeat!=null) c.feats.splice(+d.rmfeat,1);
     else if(d.rmtal!=null) c.tal.splice(+d.rmtal,1);
+    else if(d.nat!=null){ const s=c.nat.s, j=s.indexOf(d.nat); if(j>=0) s.splice(j,1); else s.push(d.nat); }
     else if(d.occsk!=null){ const i=c.occ.sk.indexOf(d.occsk); if(i>=0) c.occ.sk.splice(i,1); else c.occ.sk.push(d.occsk); }
     else if(d.addfeat!=null){ if(!c.feats.includes(d.addfeat)) c.feats.push(d.addfeat); }
     else if(b.id==='addTech'){ const t=techByName($('#techIn').value); if(!t){ $('#techIn').classList.add('bad'); return; } if(!c.techs.some(x=>x.id===t.id)) c.techs.push({id:t.id,m:0}); }
