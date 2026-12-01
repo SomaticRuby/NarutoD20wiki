@@ -79,3 +79,6 @@ Link fix for "Perform check": `link_fixes.py` rule 5 points technique "Perform c
 
 ### Chakra natures (builder)
 The Chakra panel has a primary elemental affinity (prefilled from the race's Elemental Affinity) and toggles for other natures. It shows the affinity's Learn bonus, energy resistance and weakness by level from the Elemental Chakra Nature table, and the checklist flags elemental techniques (Katon, Suiton, Raiton, Doton, Fuuton, Hyouton, Mokuton) whose nature isn't marked.
+
+### Printing the character sheet
+Printing from the builder puts the character onto the book's own two-page Character Record Sheet. `site/cs1.jpg` and `site/cs2.jpg` are the sheet pages taken unchanged from the PDF (pages 1112–1113). `pipeline/print_sheet.js` and `print_sheet.css` place each value at its box or line, in pixels of the 1162×1639 image. The on-screen builder is unchanged. Loads come from the MSRD Carrying Capacity table.

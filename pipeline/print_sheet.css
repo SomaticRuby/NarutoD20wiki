@@ -1,0 +1,16 @@
+.cprint{display:none}
+@media print{
+  @page cs{margin:.2in}
+  body:has(#cprint:not(:empty)) #view>:not(#cprint){display:none!important}
+  #cprint{display:block;color:#000}
+  .ppg{page:cs;position:relative;width:1162px;height:1639px;zoom:.6;break-after:page;page-break-after:always;overflow:hidden;margin:0 auto}
+  .ppg:last-child{break-after:auto;page-break-after:auto}
+  .pbg{position:absolute;left:0;top:0;width:1162px;height:1639px}
+  .pv{position:absolute;font:600 17px/1.1 Arial,Helvetica,sans-serif;color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pv.b{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 3px}
+  .pv.t{height:22px;display:flex;align-items:flex-end;padding:0 2px 1px}
+  .pv.big{font-size:21px}.pv.l{font-size:20px}.pv.xl{font-size:24px}.pv.s{font-size:15px;font-weight:500}.pv.xs{font-size:12px;font-weight:500}
+  .pv.c{justify-content:center}.pv.r{justify-content:flex-end}.pv.b2{font-weight:700}
+  .pv.ck{font-size:13px;line-height:1}
+  .pv.notes{white-space:pre-wrap;font:500 15px/1.35 Arial,Helvetica,sans-serif}
+}

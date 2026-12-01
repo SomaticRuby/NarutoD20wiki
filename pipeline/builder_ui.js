@@ -488,8 +488,8 @@ function openSheet(c,{ro=false,src='mine'}={}){
     :`<button class="cbtn" id="sShare">Share</button><button class="cbtn" id="sDl">Save a file</button><button class="cbtn" data-print>Print</button><span class="muted small" id="sStat">Saved in this browser</span>`;
   $('#view').classList.add('wide');
   $('#view').innerHTML=`<div class="crumb"><a href="#characters">Characters</a> · ${ro?(src==='party'?'party':'shared character'):'my character'}</div>
-    <h2>${esc(c2.name||'Unnamed character')}</h2><div class="stools">${tools}</div><div id="shareBox"></div><form class="sheet${ro?' ro':''}" autocomplete="off" onsubmit="return false"></form>`;
-  SH.el=$('#view .sheet'); drawSheet();
+    <h2>${esc(c2.name||'Unnamed character')}</h2><div class="stools">${tools}</div><div id="shareBox"></div><form class="sheet${ro?' ro':''}" autocomplete="off" onsubmit="return false"></form><div id="cprint" class="cprint" aria-hidden="true"></div>`;
+  SH.el=$('#view .sheet'); drawSheet(); try{ $('#cprint').innerHTML=printSheet(SH.c); }catch(err){} // also loads the sheet images ahead of printing
   const v=$('#view');
   if($('#sShare')) $('#sShare').onclick=()=>showShare();
   if($('#sDl')) $('#sDl').onclick=async()=>{ const r=await saveFile(fileName(SH.c),JSON.stringify(compactChar(SH.c),null,1)); $('#sStat').textContent=r==='saved'?'File saved':r==='declined'?'Download cancelled':'Your browser blocked the download'; };
