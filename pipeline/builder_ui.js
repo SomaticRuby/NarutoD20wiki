@@ -231,7 +231,7 @@ function showCharacters(msg){
   document.title='Characters — Naruto d20 Wiki';
   const mine=Object.values(myChars()).sort((a,b)=>(b.saved||0)-(a.saved||0)), pt=Object.values(party()).sort((a,b)=>(a.c.name||'').localeCompare(b.c.name||''));
   const line=c=>{ const lv=(c.classes||[]).map(k=>`${(BD.cls[k.c]||{}).n||k.name||'?'} ${n0(k.lv)}`).join(' / '); return `${esc(lv)}${c.occupation?' · '+esc(c.occupation):''}`; };
-  $('#view').innerHTML=`<div class="crumb"><a href="#how-to-play">Start Here</a> · characters</div><h2>Characters</h2>
+  $('#view').innerHTML=`<div class="crumb">Character Builder · see also <a href="#character-creation">Character Creation</a></div><h2>Characters</h2>
   ${msg?`<div class="cmsg">${esc(msg)}</div>`:''}
   <p>Build a character with a sheet that does the maths for you. Characters are kept in this browser. To show your sheet to your group, use <b>Share</b> on the sheet and post the link or code in your group chat; teammates who open it can add it to their <b>party</b>. Save a file now and then as a backup. New to this? Read <a class="x" href="#character-creation">Character Creation</a> first.</p>
   <div class="cbtns"><button class="cbtn pri" id="cNew">+ New character</button><label class="cbtn">Open a character file<input type="file" id="cFile" accept=".json,application/json" hidden></label></div>

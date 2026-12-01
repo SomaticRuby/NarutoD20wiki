@@ -443,6 +443,11 @@ td.rk{white-space:nowrap;color:var(--muted)}
 .ck-a{background:#e3eedb;color:#35602a}.ck-p{background:#efe0f3;color:#6b2f7d}
 @media (prefers-color-scheme:dark){.ck-a{background:#2c3d25;color:#b7dca6}.ck-p{background:#3b2742;color:#e2bdec}}
 .cklead{margin:-4px 0 14px;font-size:14px}
+#cbBtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;font-weight:600;text-decoration:none;color:#fff;background:var(--accent);padding:7px 14px;border-radius:8px;border:1px solid var(--accent)}
+#cbBtn:hover{filter:brightness(1.08)}
+#cbBtn.on{background:transparent;color:var(--accent)}
+@media (max-width:900px){#cbBtn{order:4;padding:6px 10px}#topnav{order:5;width:100%}}
+@media (max-width:520px){#cbBtn .cbl{display:none}#cbBtn{padding:7px 9px}header{padding-left:10px;padding-right:10px;column-gap:6px}}
 </style>
 </head>
 <body>
@@ -451,6 +456,7 @@ td.rk{white-space:nowrap;color:var(--muted)}
   <span class="hnav"><button id="navBack" aria-label="Back" title="Back (Alt+←)" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="navFwd" aria-label="Forward" title="Forward (Alt+→)" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
   <h1><a href="#">Naruto <span>d20</span> Wiki</a></h1>
   <nav id="topnav" aria-label="Main sections"></nav>
+  <a id="cbBtn" href="#characters" title="Build, save and share character sheets"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="cbl">Character Builder</span></a>
 </header>
 <div class="wrap">
   <aside id="side">
@@ -755,7 +761,7 @@ function home(){
   <p class="foot">Naruto: d20 by Frankto Vinneti / Runik Editions, distributed free under the Open Gaming License. Naruto is the property of Masashi Kishimoto and Studio Pierrot. Text was extracted automatically from the PDF, so expect occasional formatting slips. Naruto d20 is built on the <i>d20 Modern Roleplaying Game</i> (Wizards of the Coast, 2002). The core rules this wiki includes (marked with a "d20 Modern p." page) are summaries in our own words, not the official text.</p></div>`;
 }
 const NAV=[
- ["Start Here",[["How to Play","The basics, for new players"],["Glossary","Plain definitions of game terms"],["Character Creation","Build a character step by step"],["Characters","Build, save and share character sheets","#characters"],["Introduction","About Naruto d20"],["Open Game License","Credits for the official d20 Modern text"]]],
+ ["Start Here",[["How to Play","The basics, for new players"],["Glossary","Plain definitions of game terms"],["Character Creation","Build a character step by step"],["Introduction","About Naruto d20"],["Open Game License","Credits for the official d20 Modern text"]]],
  ["Rules",[["Basic Game Mechanics","What Naruto d20 changes"],["Chakra","The energy behind techniques"],["Combat","Rounds, actions and attacks"],["Combat Maneuvers and Modifiers","Grapple, trip, cover, flanking"],["Injury, Death and Healing"],["Conditions","Stunned, prone, dazzled and more"],["Hazards and the Environment"],["Strength Ranks and Speed Ranks"],["Variants","Optional rules"]]],
  ["Characters",[["Nonhuman Heroes","Races"],["Basic Classes","The six starting classes"],["Starting Occupations"],["Shinobi Clans and Occupations","Clans"],["Skills"],["Feats"],["Ninja Ranks"],["Advanced and Prestige Classes"],["Bloodlines and Templates"]]],
  ["Techniques",[["Techniques","Browse and filter every technique",10],["Compare techniques","Sortable table, side by side","#compare"],["How Techniques Work","Reading a technique entry: rank, time, range, saves"],["Technique Types and Subtypes","Ninjutsu, Genjutsu, Taijutsu, Fuinjutsu and more"],["Learning and Performing Techniques","Learn checks, training time, perform requirements"],["Elemental Chakra Nature","Fire, wind, lightning, earth, water"],["Summoning"]]],
@@ -942,6 +948,8 @@ document.addEventListener('click',e=>{ const el=e.target.closest('span.gl');
   if(el){ if((Date.now()-lastTouch<900||matchMedia('(hover: none)').matches)&&(tipEl!==el||Date.now()-tipAt<700)){ showTip(el); return; } hideTip(); location.hash=GL[+el.dataset.g].id; return; }
   if(!e.target.closest('#tip')) hideTip(); });
 addEventListener('scroll',hideTip,true); addEventListener('hashchange',hideTip);
+function markCB(){ const b=document.getElementById('cbBtn'); if(b) b.classList.toggle('on',location.hash.startsWith('#char')); }
+addEventListener('hashchange',markCB); markCB();
 
 // ---- technique compare table
 const CMP={sort:'rank',dir:1,sel:new Set(),only:false,q:'',applying:false,
@@ -1264,7 +1272,7 @@ function showCharacters(msg){
   document.title='Characters — Naruto d20 Wiki';
   const mine=Object.values(myChars()).sort((a,b)=>(b.saved||0)-(a.saved||0)), pt=Object.values(party()).sort((a,b)=>(a.c.name||'').localeCompare(b.c.name||''));
   const line=c=>{ const lv=(c.classes||[]).map(k=>`${(BD.cls[k.c]||{}).n||k.name||'?'} ${n0(k.lv)}`).join(' / '); return `${esc(lv)}${c.occupation?' · '+esc(c.occupation):''}`; };
-  $('#view').innerHTML=`<div class="crumb"><a href="#how-to-play">Start Here</a> · characters</div><h2>Characters</h2>
+  $('#view').innerHTML=`<div class="crumb">Character Builder · see also <a href="#character-creation">Character Creation</a></div><h2>Characters</h2>
   ${msg?`<div class="cmsg">${esc(msg)}</div>`:''}
   <p>Build a character with a sheet that does the maths for you. Characters are kept in this browser. To show your sheet to your group, use <b>Share</b> on the sheet and post the link or code in your group chat; teammates who open it can add it to their <b>party</b>. Save a file now and then as a backup. New to this? Read <a class="x" href="#character-creation">Character Creation</a> first.</p>
   <div class="cbtns"><button class="cbtn pri" id="cNew">+ New character</button><label class="cbtn">Open a character file<input type="file" id="cFile" accept=".json,application/json" hidden></label></div>
