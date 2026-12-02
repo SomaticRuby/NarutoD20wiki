@@ -69,6 +69,10 @@ def heads(pid, lvl=2):
     return [{"n": b["text"], "h": "#" + b["id"]} for b in p["b"] if b["t"] == "h" and b.get("lvl") == lvl and b.get("id")]
 
 occupations = heads("chapter-starting-occupations") + heads("shinobi-clans-and-occupations")
+# Aburame's occupation sits under its own "Aburame Clan" heading, with the entry on a "(Occupation)" sub-heading
+_ab = next(b for b in next(p for p in P if p["id"] == "shinobi-clans-and-occupations")["b"] if b.get("id") == "shinobi-clans-and-occupations--aburame-clan-occupation")
+occupations = [o for o in occupations if o["n"] != "Aburame Clan"]
+occupations.insert([o["n"] for o in occupations].index("Dattoumaru Clan"), {"n": "Aburame Clan", "h": "#" + _ab["id"]})
 races = [r for r in heads("chapter-nonhuman-heroes") if r["n"] != "Age"]
 feats = {}
 for p in P:
