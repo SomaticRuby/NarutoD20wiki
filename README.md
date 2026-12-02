@@ -82,3 +82,6 @@ The Chakra panel has a primary elemental affinity (prefilled from the race's Ele
 
 ### Printing the character sheet
 Printing from the builder puts the character onto the book's own two-page Character Record Sheet. `site/cs1.jpg` and `site/cs2.jpg` are the sheet pages taken unchanged from the PDF (pages 1112–1113). `pipeline/print_sheet.js` and `print_sheet.css` place each value at its box or line, in pixels of the 1162×1639 image. The on-screen builder is unchanged. Loads come from the MSRD Carrying Capacity table.
+
+### Advanced Bloodline options
+`pipeline/bloodline_list.py` adds a table of all 20 bloodlines to the Advanced Bloodline feat page, each linked to its own page. Run it after `class_kind.py`.
